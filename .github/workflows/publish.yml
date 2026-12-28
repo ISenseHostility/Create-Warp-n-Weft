@@ -1,0 +1,93 @@
+# Uploads all versions to CurseForge when you publish a release on GitHub.
+#
+# This needs two things in the repository's settings, under "Secrets and variables" > "Actions":
+#   - a secret named CURSEFORGE_TOKEN, with a token from https://legacy.curseforge.com/account/api-tokens
+#   - a variable named CURSEFORGE_PROJECT_ID, with the number from the "About project" part of the CurseForge page
+#
+# The release's tag has to be the version from gradle.properties, with or without a v in front: v1.0.0.
+# To try it out first, use "Run workflow" on the Actions page. That doesn't upload anything, unless you turn off "dry run".
+name: Publish to CurseForge
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (only show what would be uploaded)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Never upload twice at the same time.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+
+jobs:
+  check:
+    name: Check the settings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::The release's tag is $TAG, but mod_version in gradle.properties is $version."
+            exit 1
+          fi
+      - name: Check the token and the project
+        if: env.DRY_RUN != 'true'
+        env:
+          HAS_TOKEN: ${{ secrets.CURSEFORGE_TOKEN != '' }}
+          PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::Add a secret named CURSEFORGE_TOKEN in the repository's settings."
+            exit 1
+          fi
+          if ! [[ "$PROJECT_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Add a variable named CURSEFORGE_PROJECT_ID in the repository's settings. It has to be a number."
+            exit 1
+          fi
+
+  test:
+    name: Test
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    name: Publish ${{ matrix.version }}
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # Every version is a job of its own. If one fails, "Re-run failed jobs" doesn't upload the others again.
+      fail-fast: false
+      matrix:
+        version: [forge-1.20.1, fabric-1.20.1, neoforge-1.21.1, fabric-26.1.2, fabric-26.2, fabric-26.3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Upload to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          PUBLISH_DRY_RUN: ${{ env.DRY_RUN }}
+        run: ./gradlew :${{ matrix.version }}:publishCurseforge

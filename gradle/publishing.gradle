@@ -1,0 +1,38 @@
+// Uploads the jars to CurseForge, with "gradlew publishCurseforge". .github/workflows/publish.yml does this for you.
+//
+// It reads two environment variables: CURSEFORGE_TOKEN and CURSEFORGE_PROJECT_ID. Without a token, or with
+// PUBLISH_DRY_RUN=true, nothing gets uploaded. It then only shows what it would do, in build/publishMods.
+apply plugin: 'me.modmuss50.mod-publish-plugin'
+
+/** The part of CHANGELOG.md about this version. */
+def changesInThisVersion = providers.fileContents(rootProject.layout.projectDirectory.file('CHANGELOG.md')).asText.map {
+    def section = it.split(/(?m)^## /).find { it.readLines().first().split(' ').first() == mod_version }
+    if (section == null)
+        throw new GradleException("CHANGELOG.md has no section for version $mod_version")
+    section.readLines().drop(1).join('\n').trim()
+}
+def token = providers.environmentVariable('CURSEFORGE_TOKEN').filter { !it.isBlank() }
+def loaderNames = [forge: 'Forge', neoforge: 'NeoForge', fabric: 'Fabric']
+def loaders = release_loaders.split(',') as List
+
+afterEvaluate {
+    publishMods {
+        file = tasks.named(release_jar_task).flatMap { it.archiveFile }
+        version = project.version
+        displayName = "$mod_version for ${loaders.collect { loaderNames[it] }.join('/')} $minecraft_version (LTS)"
+        changelog = changesInThisVersion
+        type = mod_version.startsWith('0.') ? BETA : STABLE
+        modLoaders.addAll(loaders)
+        dryRun = !token.present || providers.environmentVariable('PUBLISH_DRY_RUN').getOrElse('false') == 'true'
+
+        curseforge {
+            accessToken = token.orElse('none')
+            projectId = providers.environmentVariable('CURSEFORGE_PROJECT_ID').orElse('0')
+            minecraftVersions.add(minecraft_version)
+            javaVersions.add(JavaVersion.toVersion(java_version))
+            client = true
+            server = true
+            requires(release_needs.split(',') as String[])
+        }
+    }
+}

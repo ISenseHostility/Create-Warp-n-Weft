@@ -1,0 +1,425 @@
+package dev.warpweft.gametest;
+
+import static dev.warpweft.gametest.TestRoom.check;
+import static dev.warpweft.gametest.TestRoom.checkEquals;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+
+import com.google.gson.JsonElement;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
+
+import dev.warpweft.ModContent;
+import dev.warpweft.card.PunchedCards;
+import dev.warpweft.cloth.ClothPlacement;
+import dev.warpweft.cloth.WovenClothBlockEntity;
+import dev.warpweft.loom.JacquardHeadBlock;
+import dev.warpweft.loom.JacquardHeadBlockEntity;
+import dev.warpweft.loom.Loom;
+import dev.warpweft.loom.Loom.Status;
+import dev.warpweft.loom.LoomStorage;
+import dev.warpweft.loom.PowerLoomBlock;
+import dev.warpweft.loom.PowerLoomBlockEntity;
+import dev.warpweft.loom.ThreadSpoolItem;
+import dev.warpweft.version.ItemData;
+import dev.warpweft.weave.CardChain;
+import dev.warpweft.weave.Weave;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+
+/**
+ * Run these with {@code gradlew runGameTests}. Every version runs the same tests. {@link VersionedTests} and
+ * {@link Machines} have what is written differently.
+ */
+public final class LoomTests {
+
+	private static final BlockPos LOOM = new BlockPos(3, 2, 3);
+	/** On the left of the loom, as seen from the front. */
+	private static final BlockPos MOTOR = LOOM.west();
+	/** 16 rows with one rotation each, at 256 RPM. */
+	private static final int CLOTH_TICKS = 16 * 60 * 20 / 256;
+
+	private LoomTests() {}
+
+	// Weaving
+
+	@RoomTest(maxTicks = 140)
+	public static void weavesThePunchedPicture(TestRoom room) {
+		Loom loom = build(room, 256, Patterns.LETTER_F);
+		loom.setWarp(3, DyeColor.LIME);
+		loom.setShuttle(DyeColor.RED);
+		load(loom, DyeColor.WHITE, 1);
+		load(loom, DyeColor.LIME, 1);
+		load(loom, DyeColor.RED, 1);
+		int before = countThread(loom);
+		room.succeedWhen(() -> {
+			Weave cloth = finishedCloth(loom);
+			checkEquals(cloth.rows(), Patterns.LETTER_F.cards(), "rows");
+			// Around the top left corner of the letter. Rows count from the bottom, and columns from the left.
+			checkEquals(cloth.colorAt(2, 13), DyeColor.WHITE, "warp in the letter");
+			checkEquals(cloth.colorAt(3, 13), DyeColor.LIME, "lime warp in the letter");
+			checkEquals(cloth.colorAt(1, 13), DyeColor.RED, "color left of the letter");
+			checkEquals(cloth.colorAt(13, 13), DyeColor.RED, "color right of the letter");
+			checkEquals(cloth.colorAt(2, 0), DyeColor.RED, "color below the letter");
+			checkEquals(before - countThread(loom), 2 * Weave.SIZE, "lengths of thread used");
+		});
+	}
+
+	@RoomTest(maxTicks = 200)
+	public static void oneRowPerRotation(TestRoom room) {
+		Loom loom = build(room, 128, Patterns.LETTER_F);
+		load(loom, DyeColor.WHITE, 1);
+		load(loom, DyeColor.BLACK, 1);
+		int[] ticks = new int[1];
+		room.helper()
+			.onEachTick(() -> {
+				if (loom.getRowsWoven() > 0 || loom.getProgress(0) > 0)
+					ticks[0]++;
+			});
+		room.succeedWhen(() -> {
+			finishedCloth(loom);
+			check(Math.abs(ticks[0] - 2 * CLOTH_TICKS) <= 2, "16 rotations at 128 RPM took " + ticks[0] + " ticks");
+		});
+	}
+
+	@RoomTest(maxTicks = 140)
+	public static void weavesStripesWithoutAHead(TestRoom room) {
+		Loom loom = build(room, 256, null);
+		load(loom, DyeColor.WHITE, 1);
+		load(loom, DyeColor.BLACK, 1);
+		room.succeedWhen(() -> checkEquals(finishedCloth(loom).rows(),
+			Collections.nCopies(Weave.SIZE, CardChain.FULL_ROW), "rows"));
+	}
+
+	@RoomTest(maxTicks = 260)
+	public static void shortChainsRepeatAndEqualClothsStack(TestRoom room) {
+		Loom loom = build(room, 256, new CardChain(List.of(1, 2, 4)));
+		load(loom, DyeColor.WHITE, 2);
+		load(loom, DyeColor.BLACK, 2);
+		List<Integer> expected = new ArrayList<>();
+		for (int row = 0; row < Weave.SIZE; row++)
+			expected.add(1 << row % 3);
+		room.succeedWhen(() -> {
+			checkEquals(finishedCloth(loom).rows(), expected, "rows");
+			checkEquals(loom.storage.getItem(LoomStorage.OUTPUT)
+				.getCount(), 2, "cloths in one stack");
+			checkEquals(countThread(loom), 0, "thread that is left");
+		});
+	}
+
+	@RoomTest(maxTicks = 260)
+	public static void waitsForThreadAndGoesOn(TestRoom room) {
+		Loom loom = build(room, 256, Patterns.HEART);
+		load(loom, DyeColor.WHITE, 1);
+		room.after(20, () -> {
+			checkEquals(loom.getStatus(), Status.NEEDS_THREAD, "status without black thread");
+			checkEquals(loom.getMissingThread(), DyeColor.BLACK, "missing thread");
+			checkEquals(countThread(loom), 16, "thread before the cloth can start");
+			load(loom, DyeColor.BLACK, 1);
+		});
+		// Halfway, someone wants a color that the loom doesn't have.
+		room.after(60, () -> {
+			check(loom.getRowsWoven() > 2 && loom.getRowsWoven() < 14, "Not halfway, but at row " + loom.getRowsWoven());
+			loom.setShuttle(DyeColor.RED);
+		});
+		int[] stoppedAt = new int[1];
+		room.after(80, () -> {
+			checkEquals(loom.getMissingThread(), DyeColor.RED, "missing thread");
+			stoppedAt[0] = loom.getRowsWoven();
+			load(loom, DyeColor.RED, 1);
+		});
+		room.after(160, () -> {
+			Weave cloth = finishedCloth(loom);
+			checkEquals(cloth.rows(), Patterns.HEART.cards(), "rows");
+			for (int row = 0; row < Weave.SIZE; row++)
+				checkEquals(Weave.color(cloth.weft(), row), row < stoppedAt[0] ? DyeColor.BLACK : DyeColor.RED,
+					"shuttle in row " + row);
+			room.succeed();
+		});
+	}
+
+	@RoomTest(maxTicks = 320)
+	public static void keepsTheClothWhileTheOutputIsFull(TestRoom room) {
+		Loom loom = build(room, 256, Patterns.HEART);
+		load(loom, DyeColor.WHITE, 3);
+		load(loom, DyeColor.BLACK, 2);
+		load(loom, DyeColor.RED, 1);
+		room.after(CLOTH_TICKS + 15, () -> loom.setShuttle(DyeColor.RED));
+		room.after(200, () -> {
+			checkEquals(loom.getStatus(), Status.OUTPUT_FULL, "status with another cloth in the output");
+			checkEquals(loom.getRowsWoven(), Weave.SIZE, "rows on the loom");
+			checkEquals(loom.storage.removeItem(LoomStorage.OUTPUT, 64)
+				.getCount(), 1, "cloths in the output");
+		});
+		room.after(210, () -> {
+			finishedCloth(loom);
+			room.succeed();
+		});
+	}
+
+	@RoomTest(maxTicks = 140)
+	public static void remembersAHalfFinishedCloth(TestRoom room) {
+		Loom loom = build(room, 256, Patterns.HEART);
+		load(loom, DyeColor.WHITE, 2);
+		load(loom, DyeColor.BLACK, 2);
+		room.after(40, () -> {
+			check(loom.getRowsWoven() > 2, "The loom didn't start");
+			Loom loaded = ((PowerLoomBlockEntity) VersionedTests
+				.saveAndLoad(room.blockEntity(LOOM, PowerLoomBlockEntity.class))).loom;
+			checkEquals(loaded.getRowsWoven(), loom.getRowsWoven(), "rows after loading");
+			checkEquals(loaded.getPlannedCloth(), loom.getPlannedCloth(), "cloth after loading");
+			checkEquals(countThread(loaded), countThread(loom), "thread after loading");
+			checkEquals(loaded.getProgress(0), loom.getProgress(0), "progress after loading");
+			room.succeed();
+		});
+	}
+
+	// Moving items in and out
+
+	@RoomTest(maxTicks = 200)
+	public static void hoppersBringThreadAndTakeCloth(TestRoom room) {
+		build(room, 256, null);
+		BlockPos behind = LOOM.north();
+		room.setBlock(behind, Blocks.HOPPER.defaultBlockState()
+			.setValue(HopperBlock.FACING, Direction.SOUTH));
+		room.setBlock(LOOM.below(), Blocks.HOPPER);
+		HopperBlockEntity from = room.blockEntity(behind, HopperBlockEntity.class);
+		from.setItem(0, new ItemStack(Items.STRING, 3));
+		from.setItem(1, spools(DyeColor.WHITE, 2));
+		from.setItem(2, spools(DyeColor.BLACK, 1));
+		HopperBlockEntity to = room.blockEntity(LOOM.below(), HopperBlockEntity.class);
+		room.succeedWhen(() -> {
+			check(isCloth(to.getItem(0)), "There is no cloth in the hopper below");
+			check(to.getItem(1)
+				.isEmpty(), "The hopper below took thread");
+			checkEquals(from.getItem(0)
+				.getCount(), 3, "string that is left in the hopper");
+		});
+	}
+
+	@RoomTest(maxTicks = 200)
+	public static void funnelsBringThreadAndTakeCloth(TestRoom room) {
+		Loom loom = build(room, 256, null);
+		BlockPos behind = LOOM.north();
+		Machines.placeFunnel(room, behind, Direction.NORTH, false);
+		// A new funnel first has to look at what it is on.
+		room.after(2, () -> {
+			check(Machines.putInFunnel(room, behind, new ItemStack(Items.STRING))
+				.getCount() == 1, "The loom took string");
+			check(Machines.putInFunnel(room, behind, spools(DyeColor.WHITE, 1))
+				.isEmpty(), "The loom didn't take white thread");
+			check(Machines.putInFunnel(room, behind, spools(DyeColor.BLACK, 1))
+				.isEmpty(), "The loom didn't take black thread");
+			checkEquals(countThread(loom), 32, "thread from the funnel");
+			Machines.placeFunnel(room, LOOM.south(), Direction.SOUTH, true);
+		});
+		room.succeedWhen(() -> check(room.droppedItems(LOOM.south(2))
+			.stream()
+			.anyMatch(LoomTests::isCloth), "The funnel didn't take the cloth"));
+	}
+
+	// Players
+
+	@RoomTest
+	public static void playersLoadThreadAndTurnTheLoom(TestRoom room) {
+		Loom loom = build(room, 0, null);
+		Player player = room.makePlayer(180, spools(DyeColor.CYAN, 5));
+		VersionedTests.use(room.helper(), player, LOOM, Direction.SOUTH);
+		checkEquals(loom.countThread(DyeColor.CYAN), 5 * Loom.LENGTHS_PER_SPOOL, "cyan thread");
+		check(player.getMainHandItem()
+			.isEmpty(), "The player still has the spools");
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, Machines.wrench());
+		VersionedTests.use(room.helper(), player, LOOM, Direction.UP);
+		check(room.getBlock(LOOM)
+			.getValue(PowerLoomBlock.HORIZONTAL_FACING)
+			.getAxis() == Direction.Axis.X, "The wrench didn't turn the loom");
+		room.succeed();
+	}
+
+	@RoomTest
+	public static void playersSwapCards(TestRoom room) {
+		build(room, 0, Patterns.HEART);
+		BlockPos head = LOOM.above();
+		Player player = room.makePlayer(180, cards(Patterns.LETTER_F));
+		VersionedTests.use(room.helper(), player, head, Direction.SOUTH);
+		checkEquals(room.blockEntity(head, JacquardHeadBlockEntity.class)
+			.getChain(), Patterns.LETTER_F, "cards in the head");
+		checkEquals(ItemData.getCards(player.getMainHandItem()), Patterns.HEART, "cards that came out");
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		VersionedTests.use(room.helper(), player, head, Direction.SOUTH);
+		checkEquals(room.blockEntity(head, JacquardHeadBlockEntity.class)
+			.getChain(), null, "cards in the head after taking them out");
+		checkEquals(ItemData.getCards(player.getMainHandItem()), Patterns.LETTER_F, "cards in the hand");
+		room.succeed();
+	}
+
+	@RoomTest
+	public static void punchingOnlyChangesCardsInTheHand(TestRoom room) {
+		Player player = room.makePlayer(0, new ItemStack(Items.PAPER));
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModContent.CARD_CHAIN.get()));
+		new PunchedCards(false, Patterns.HEART).apply(player);
+		checkEquals(ItemData.getCards(player.getMainHandItem()), CardChain.BLANK, "cards on the paper");
+		new PunchedCards(true, Patterns.HEART).apply(player);
+		checkEquals(ItemData.getCards(player.getOffhandItem()), Patterns.HEART, "punched cards");
+
+		// A changed game could send a card that is too wide, too many cards, or none at all.
+		for (List<Integer> wrong : List.of(List.of(1 << CardChain.COLUMNS),
+			Collections.nCopies(CardChain.MAX_CARDS + 1, 0), List.<Integer>of())) {
+			JsonElement message = Codec.INT.listOf()
+				.encodeStart(JsonOps.INSTANCE, wrong)
+				.result()
+				.orElseThrow();
+			check(CardChain.CODEC.parse(JsonOps.INSTANCE, message)
+				.result()
+				.isEmpty(), "These cards should be refused: " + wrong);
+		}
+		room.succeed();
+	}
+
+	// Blocks
+
+	@RoomTest
+	public static void hangingClothKeepsItsPattern(TestRoom room) {
+		Weave weave = new Weave(Patterns.HEART.cards(), Weave.solid(DyeColor.RED), Weave.solid(DyeColor.PINK));
+		BlockPos wall = new BlockPos(3, 2, 2);
+		BlockPos cloth = wall.south();
+		room.setBlock(wall, Blocks.STONE);
+		room.place(room.makePlayer(180, ItemData.cloth(weave)), wall, Direction.SOUTH);
+		check(room.getBlock(cloth)
+			.is(ModContent.WOVEN_CLOTH.get()), "The cloth doesn't hang on the wall");
+		checkEquals(room.getBlock(cloth)
+			.getValue(ClothPlacement.FACE), AttachFace.WALL, "where the cloth hangs");
+		checkEquals(room.getBlock(cloth)
+			.getValue(ClothPlacement.FACING), Direction.SOUTH, "side of the picture");
+		checkEquals(room.blockEntity(cloth, WovenClothBlockEntity.class)
+			.getWeave(), weave, "pattern on the wall");
+
+		room.setBlock(wall, Blocks.AIR);
+		room.succeedWhen(() -> {
+			List<ItemStack> dropped = room.droppedItems(cloth);
+			checkEquals(dropped.size(), 1, "dropped items");
+			checkEquals(ItemData.getWeave(dropped.get(0)), weave, "pattern of the dropped cloth");
+		});
+	}
+
+	@RoomTest
+	public static void brokenBlocksDropWhatIsInside(TestRoom room) {
+		load(build(room, 0, Patterns.HEART), DyeColor.BLUE, 70);
+		room.breakBlock(LOOM);
+		room.breakBlock(LOOM.above());
+		room.after(2, () -> {
+			int spools = 0;
+			CardChain cards = null;
+			for (ItemStack stack : room.droppedItems(LOOM)) {
+				if (ThreadSpoolItem.colorOf(stack) == DyeColor.BLUE)
+					spools += stack.getCount();
+				if (stack.is(ModContent.CARD_CHAIN.get()))
+					cards = ItemData.getCards(stack);
+			}
+			checkEquals(spools, 70, "dropped spools");
+			checkEquals(cards, Patterns.HEART, "dropped cards");
+			room.succeed();
+		});
+	}
+
+	@RoomTest
+	public static void theHeadFacesTheSameWayAsTheLoom(TestRoom room) {
+		build(room, 0, null);
+		BlockPos head = LOOM.above();
+		room.place(room.makePlayer(90, new ItemStack(ModContent.JACQUARD_HEAD.get())), LOOM, Direction.UP);
+		checkEquals(room.getBlock(head)
+			.getValue(JacquardHeadBlock.FACING), Direction.SOUTH, "side of the new head");
+		room.setBlock(LOOM, room.getBlock(LOOM)
+			.setValue(PowerLoomBlock.HORIZONTAL_FACING, Direction.WEST));
+		checkEquals(room.getBlock(head)
+			.getValue(JacquardHeadBlock.FACING), Direction.WEST, "side of the head after turning the loom");
+		room.succeed();
+	}
+
+	@RoomTest
+	public static void everythingHasARecipeAndDropsItself(TestRoom room) {
+		List<String> needed = new ArrayList<>(List.of("power_loom", "jacquard_head", "card_chain"));
+		for (DyeColor color : DyeColor.values()) {
+			needed.add("thread_spool/" + color.getName() + "_from_wool");
+			needed.add("thread_spool/" + color.getName() + "_dyeing");
+		}
+		Set<String> recipes = VersionedTests.recipes(room.helper());
+		for (String recipe : needed)
+			check(recipes.contains(recipe), "There is no recipe " + recipe);
+
+		for (Block block : List.of(ModContent.POWER_LOOM.get(), ModContent.JACQUARD_HEAD.get())) {
+			List<ItemStack> drops = Block.getDrops(block.defaultBlockState(), room.helper()
+				.getLevel(),
+				room.helper()
+					.absolutePos(LOOM),
+				null);
+			check(drops.size() == 1 && drops.get(0)
+				.is(block.asItem()), block + " drops " + drops);
+		}
+		room.succeed();
+	}
+
+	// Helpers
+
+	/** A loom that faces south, with a motor next to it and a head with these cards on top. */
+	private static Loom build(TestRoom room, int rpm, CardChain cards) {
+		room.setBlock(LOOM, ModContent.POWER_LOOM.get()
+			.defaultBlockState()
+			.setValue(PowerLoomBlock.HORIZONTAL_FACING, Direction.SOUTH));
+		if (cards != null) {
+			room.setBlock(LOOM.above(), ModContent.JACQUARD_HEAD.get());
+			room.blockEntity(LOOM.above(), JacquardHeadBlockEntity.class)
+				.setCards(cards(cards));
+		}
+		Machines.placeMotor(room, MOTOR, Direction.EAST, rpm);
+		return room.blockEntity(LOOM, PowerLoomBlockEntity.class).loom;
+	}
+
+	private static ItemStack cards(CardChain cards) {
+		ItemStack stack = new ItemStack(ModContent.CARD_CHAIN.get());
+		ItemData.setCards(stack, cards);
+		return stack;
+	}
+
+	private static ItemStack spools(DyeColor color, int count) {
+		return new ItemStack(ModContent.THREAD_SPOOLS.get(color)
+			.get(), count);
+	}
+
+	private static void load(Loom loom, DyeColor color, int spools) {
+		loom.storage.insertThread(spools(color, spools));
+	}
+
+	private static int countThread(Loom loom) {
+		int lengths = 0;
+		for (DyeColor color : DyeColor.values())
+			lengths += loom.countThread(color);
+		return lengths;
+	}
+
+	private static boolean isCloth(ItemStack stack) {
+		return stack.is(ModContent.WOVEN_CLOTH.get()
+			.asItem());
+	}
+
+	private static Weave finishedCloth(Loom loom) {
+		ItemStack cloth = loom.storage.getItem(LoomStorage.OUTPUT);
+		check(isCloth(cloth), "There is no cloth yet");
+		return ItemData.getWeave(cloth);
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SDS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#warpweft:thread_spools",
+    "D": "minecraft:light_gray_dye"
+  },
+  "result": {
+    "id": "warpweft:light_gray_thread_spool",
+    "count": 8
+  }
+}

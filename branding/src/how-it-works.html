@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Create: Warp &amp; Weft: how it works</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 464px; }
+  .step { position: absolute; top: 284px; width: 336px; text-align: center; }
+  .wordmark { font-size: 68px; --o: 5px; }
+  .note { font: 500 25px/1.2 'Pixelify Sans', sans-serif; color: var(--cream-dim); margin-top: 10px; text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .note b { color: var(--madder-light); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer"></div></div>
+<script>
+  const { C, P, S, canvas, px, rect, vGradient, glow, draw, card, cloth, cog, loom, frame, scaled, ready } = PX;
+  const W = 200, H = 58, SCALE = 8;
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
+  frame(c, W, H, 3, C.ink, null);
+  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
+
+  const STEPS = [
+    ['Punch it', 'Draw a picture in the<br><b>punch cards</b>'],
+    ['Thread it', 'Load spools of thread<br>in <b>any color</b>'],
+    ['Spin it', 'Every <b>rotation</b><br>weaves one row'],
+    ['Hang it', 'On <b>walls</b>, floors<br>and ceilings'],
+  ];
+  const wide = 42, gap = 8, left = 4;
+  STEPS.forEach(([name, note], i) => {
+    const x0 = left + i * (wide + gap), y0 = 5, h = 29, cx = x0 + wide / 2;
+    document.querySelector('.layer').insertAdjacentHTML('beforeend',
+      `<div class="step" style="left:${x0 * SCALE}px"><div class="wordmark"><span class="back">${name}</span><span class="front"><i class="${i === 3 ? 'madder' : 'cream'}">${name}</i></span></div><div class="note">${note}</div></div>`);
+    const room = (x, y) => x > x0 && x < x0 + wide - 1 && y > y0 && y < y0 + h - 1;
+    rect(c, x0, y0, wide, h, C.ink);
+    vGradient(c, x0 + 1, y0 + 1, wide - 2, h - 2, [C.w1, C.w2, C.w3]);
+    glow(c, cx, y0 + 14, 18, [C.w3, C.w4, C.w5], room);
+    const inRoom = canvas(W, H), r = inRoom.getContext('2d');
+    if (i === 0) {
+      for (let k = 0; k < 4; k++) {
+        const y = y0 + 3 + k * 6;
+        if (k < 3) [cx - 10, cx + 9].forEach((x) => px(r, x, y + 5, C.r2));
+        card(r, cx - 18, y, 16, 2, 5, (q) => P.heart[k * 2 + 2][q], true);
+      }
+    } else if (i === 1) {
+      draw(r, S.spool('red'), cx - 18, y0 + 11); draw(r, S.spool('yellow'), cx + 7, y0 + 11);
+      draw(r, S.spool('cream'), cx - 6, y0 + 11); draw(r, S.spool('cyan'), cx - 12, y0 + 2); draw(r, S.spool('blue'), cx + 1, y0 + 2);
+    } else if (i === 2) {
+      // Half a loom, close by.
+      loom(r, cx - 25, y0 - 22, { frame: 9 });
+    } else {
+      rect(r, x0 + 1, y0 + 1, wide - 2, 1, C.w1);
+      const x = cx - 16, y = y0 + 4;
+      rect(r, x - 1, y - 1, 34, 23, C.ink);
+      cloth(r, x, y, 16, 11, 2, (q, k) => P.star[k + 2][q], () => 'yellow', () => 'blue');
+      rect(r, x - 3, y - 3, 38, 3, C.ink); rect(r, x - 2, y - 2, 36, 1, C.woodPale);
+    }
+    for (let y = y0 + 1; y < y0 + h - 1; y++) c.drawImage(inRoom, x0 + 1, y, wide - 2, 1, x0 + 1, y, wide - 2, 1);
+    if (i < 3) draw(c, S.next(), x0 + wide - 1, y0 + 10);
+  });
+
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

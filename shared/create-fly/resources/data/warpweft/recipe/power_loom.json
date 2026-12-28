@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "SCS",
+    "ACA"
+  ],
+  "key": {
+    "L": "minecraft:loom",
+    "S": "create:shaft",
+    "C": "create:andesite_casing",
+    "A": "create:andesite_alloy"
+  },
+  "result": {
+    "id": "warpweft:power_loom",
+    "count": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "warpweft_tests",
+  "version": "1",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.warpweft.gametest.RegisteredTests"
+    ]
+  }
+}

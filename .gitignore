@@ -1,0 +1,17 @@
+.gradle/
+build/
+run/
+run-gametest/
+.idea/
+*.iml
+.vscode/
+.eclipse/
+bin/
+.classpath
+.project
+.settings/
+.kotlin/
+__pycache__/
+*.pyc
+node_modules/
+package-lock.json

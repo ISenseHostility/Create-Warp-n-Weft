@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "thread_spool",
+  "ingredients": [
+    "minecraft:stick",
+    "minecraft:gray_wool"
+  ],
+  "result": {
+    "id": "warpweft:gray_thread_spool",
+    "count": 2
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BGB",
+    "TTT",
+    "B B"
+  ],
+  "key": {
+    "B": "create:brass_sheet",
+    "G": "create:cogwheel",
+    "T": "minecraft:string"
+  },
+  "result": {
+    "id": "warpweft:jacquard_head",
+    "count": 1
+  }
+}

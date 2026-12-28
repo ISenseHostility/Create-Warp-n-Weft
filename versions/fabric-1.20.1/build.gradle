@@ -1,0 +1,52 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom-remap'
+}
+
+apply from: rootProject.file('gradle/shared.gradle')
+
+repositories {
+    maven { url = 'https://mvn.devos.one/snapshots' }        // Create Fabric, Registrate
+    maven { url = 'https://mvn.devos.one/releases' }         // Porting Lib
+    maven { url = 'https://maven.createmod.net' }            // Ponder, Flywheel
+    maven { url = 'https://maven.parchmentmc.org' }
+    maven { url = 'https://maven.jamieswhiteshirt.com/libs-release' }
+    maven {                                                  // a library Ponder needs
+        url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven'
+        content { includeGroup 'fuzs.forgeconfigapiport' }
+    }
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_tests" {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        gameTests {
+            server()
+            source sourceSets.gametest
+            vmArg '-Dfabric-api.gametest'
+            runDir 'run-gametest'
+        }
+        configureEach {
+            ideConfigGenerated true
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings { nameSyntheticMembers = false }
+        parchment "org.parchmentmc.data:parchment-${minecraft_version}:${parchment_version}@zip"
+    }
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    modImplementation "com.simibubi.create:create-fabric:${create_version}"
+}

@@ -1,0 +1,43 @@
+# Builds every version and runs its in-game tests. You can download the jars from the finished run.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'branding/**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [forge-1.20.1, fabric-1.20.1, neoforge-1.21.1, fabric-26.1.2, fabric-26.2, fabric-26.3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          # Each version of Minecraft needs its own Java. Gradle itself runs on the last one.
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build
+        run: ./gradlew :${{ matrix.version }}:build
+      - name: Run the in-game tests
+        run: ./gradlew :${{ matrix.version }}:runGameTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.version }}
+          path: versions/${{ matrix.version }}/build/libs/
+          if-no-files-found: error

@@ -1,0 +1,42 @@
+// Everything the projects for Minecraft 26 have in common. They use Create Fly, because Create itself isn't out for it.
+apply plugin: 'net.fabricmc.fabric-loom'
+apply from: rootProject.file('gradle/shared.gradle')
+
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+// The tests are a small mod of their own. Its fabric.mod.json is next to their code.
+sourceSets.gametest.resources.srcDir rootProject.file('shared/create-fly/gametest')
+sourceSets.gametest.resources.exclude '**/*.java'
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_tests" {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        gameTests {
+            server()
+            source sourceSets.gametest
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.filter=${mod_id}_tests:*"
+            runDir 'run-gametest'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "maven.modrinth:create-fly:${create_version}"
+}

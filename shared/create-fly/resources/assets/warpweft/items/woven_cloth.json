@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "warpweft:item/woven_cloth",
+    "model": {
+      "type": "warpweft:woven_cloth"
+    }
+  }
+}

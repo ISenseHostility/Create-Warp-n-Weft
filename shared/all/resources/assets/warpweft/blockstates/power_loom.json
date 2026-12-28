@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "warpweft:block/power_loom"
+    },
+    "facing=west": {
+      "model": "warpweft:block/power_loom",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "warpweft:block/power_loom",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "warpweft:block/power_loom",
+      "y": 270
+    }
+  }
+}

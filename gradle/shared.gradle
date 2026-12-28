@@ -1,0 +1,62 @@
+// Everything the projects in "versions" have in common. Each of them applies this after its loader's plugin.
+apply from: rootProject.file('gradle/publishing.gradle')
+
+version = "${mod_version}+${minecraft_version}-${loader}"
+group = mod_group
+
+base {
+    archivesName = 'create-warp-and-weft'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+}
+
+sourceSets {
+    main {
+        shared_folders.split(',').each {
+            java.srcDir rootProject.file("shared/$it/java")
+            resources.srcDir rootProject.file("shared/$it/resources")
+        }
+    }
+    // Automated in-game tests. Only loaded by "runGameTests" and never shipped in the jar.
+    gametest {
+        shared_tests.split(',').each {
+            java.srcDir rootProject.file("shared/$it")
+        }
+        resources.srcDir rootProject.file("shared/gametest-resources")
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+// Fills in the ${...} placeholders in the file that tells the loader about the mod.
+var metadata = ['mod_id', 'mod_name', 'mod_version', 'mod_authors', 'mod_license', 'mod_description', 'mod_sources',
+                'minecraft_version', 'java_version', 'loader_range', 'minecraft_range', 'create_range']
+        .collectEntries { [it, project.property(it)] }
+tasks.named('processResources', ProcessResources) {
+    inputs.properties metadata
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+        expand metadata
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE'))
+}
+
+// The game can stop without an error even if it crashed before the tests started, so check the result as well.
+tasks.matching { it.name == 'runGameTests' }.configureEach {
+    def log = file('run-gametest/logs/latest.log')
+    doFirst {
+        log.delete()
+    }
+    doLast {
+        if (!log.exists() || !log.text.contains('required tests passed'))
+            throw new GradleException("The tests did not run. See $log")
+    }
+}

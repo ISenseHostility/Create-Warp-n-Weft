@@ -1,0 +1,20 @@
+{
+  "values": [
+    "warpweft:white_thread_spool",
+    "warpweft:orange_thread_spool",
+    "warpweft:magenta_thread_spool",
+    "warpweft:light_blue_thread_spool",
+    "warpweft:yellow_thread_spool",
+    "warpweft:lime_thread_spool",
+    "warpweft:pink_thread_spool",
+    "warpweft:gray_thread_spool",
+    "warpweft:light_gray_thread_spool",
+    "warpweft:cyan_thread_spool",
+    "warpweft:purple_thread_spool",
+    "warpweft:blue_thread_spool",
+    "warpweft:brown_thread_spool",
+    "warpweft:green_thread_spool",
+    "warpweft:red_thread_spool",
+    "warpweft:black_thread_spool"
+  ]
+}

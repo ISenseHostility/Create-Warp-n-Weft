@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "warpweft:item/yellow_thread_spool"
+  }
+}

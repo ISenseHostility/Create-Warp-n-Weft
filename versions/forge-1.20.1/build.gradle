@@ -1,0 +1,61 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+apply from: rootProject.file('gradle/shared.gradle')
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }            // Create, Ponder, Flywheel
+    maven { url = 'https://maven.tterrag.com' }              // Registrate
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }   // Registrate
+    maven {                                                  // a library Ponder needs
+        url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven'
+        content { includeGroup 'fuzs.forgeconfigapiport' }
+    }
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+
+    parchment {
+        minecraftVersion = minecraft_version
+        mappingsVersion = parchment_version
+    }
+
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
+        }
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTests {
+            type = 'gameTestServer'
+            gameDirectory = file('run-gametest')
+        }
+        configureEach {
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}
+
+dependencies {
+    modImplementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    modImplementation "net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"
+    modImplementation "com.tterrag.registrate:Registrate:${registrate_version}"
+    modCompileOnly "dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}"
+    modRuntimeOnly "dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}"
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
+    implementation 'io.github.llamalad7:mixinextras-forge:0.4.1'
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Create: Warp &amp; Weft: banner</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 512px; }
+  .create { position: absolute; left: 542px; top: 74px; }
+  .create .wordmark { font-size: 80px; --o: 6px; }
+  .title { position: absolute; left: 536px; top: 138px; }
+  .title .wordmark { font-size: 166px; --o: 8px; }
+  .tagline {
+    position: absolute; left: 542px; top: 316px;
+    font: 500 32px/1.3 'Pixelify Sans', sans-serif;
+    color: var(--cream);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .tagline b { color: var(--madder-light); font-weight: 500; }
+  .chips { position: absolute; left: 542px; top: 424px; display: flex; gap: 14px; }
+  .chip { font-size: 20px; padding: 4px 14px 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="create"><div class="wordmark">
+      <span class="back">Create:</span>
+      <span class="front"><i class="cream">Create:</i></span>
+    </div></div>
+    <div class="title"><div class="wordmark">
+      <span class="back">Warp &amp; Weft</span>
+      <span class="front"><i class="cream">Warp</i> <i class="brass">&amp;</i> <i class="madder">Weft</i></span>
+    </div></div>
+    <div class="tagline">Punch the cards. Thread the loom.<br><b>Let Create weave your picture!</b></div>
+    <div class="chips"><span class="chip">Fabric</span><span class="chip">Forge</span><span class="chip">NeoForge</span></div>
+  </div>
+</div>
+<script>
+  const { C, P, S, canvas, px, rect, vGradient, glow, draw, cog, loom, shelf, tapestry, floor, frame, scaled, mix, reader, rng, ready, param } = PX;
+  const W = 200, H = 64, SCALE = 8, FLOOR = 55;
+  const now = +param('frame', 6); // which of the 16 rows is being woven
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+
+  // The back wall: indigo planks, darkest up by the ceiling.
+  vGradient(c, 0, 0, W, H, [C.w0, C.w1, C.w2, C.w3, C.w3]);
+  const inside = frame(c, W, H, 4, C.ink, null);
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const wall = (x, y) => inner(x, y) && y < FLOOR;
+  // Lamplight around the loom and the tapestry.
+  glow(c, 33, 30, 46, [C.w2, C.w3, C.w4, C.w5], wall, 0.85);
+  glow(c, 178, 26, 32, [C.w3, C.w4, C.w5], wall);
+  const at = reader(c, W, H), rand = rng(7), dark = [];
+  for (let x = 1; x < W - 1; x++) {
+    const plank = Math.floor(x / 9);
+    if (dark[plank] === undefined) dark[plank] = rand();
+    for (let y = 1; y < FLOOR; y++) {
+      if (!wall(x, y)) continue;
+      if (x % 9 === 0) px(c, x, y, mix(at(x, y), C.w0, 0.5));
+      else if (x % 9 === 1) px(c, x, y, mix(at(x, y), C.w6, 0.12));
+      else if ((x * 5 + Math.floor((y + dark[plank] * 40) / 9) * 7) % 23 === 0) px(c, x, y, mix(at(x, y), C.w0, 0.22));
+    }
+  }
+
+  // Cogwheels in the dark: one tooth per loop, so it repeats without a jump.
+  const turn = (cx, cy, r, teeth, dir, start) => {
+    const angle = start + dir * now / 16 * 2 * Math.PI / teeth;
+    cog(c, cx + 1, cy + 1, r, teeth, angle, { fill: C.w0, light: C.w0, dark: C.w0 }, wall);
+    cog(c, cx, cy, r, teeth, angle, { fill: C.w3, light: C.w4, dark: C.w1 }, wall);
+  };
+  turn(9, 26, 12, 12, 1, 0);
+  turn(121, 9, 10, 10, -1, 0.1);
+  turn(140, 17, 8, 8, 1, 0.3);
+
+  floor(c, W, FLOOR, H - 1, inner, (x, y) => Math.abs(x - 34) < 38 - (y - FLOOR) || Math.abs(x - 178) < 22 - (y - FLOOR));
+
+  // The shaft that drives the loom.
+  for (let x = 1; x < 62; x++) if (inner(x, 44)) { px(c, x, 41, C.ink); px(c, x, 42, C.a5); px(c, x, 43, C.a4); px(c, x, 44, C.a2); px(c, x, 45, C.ink); }
+  for (let k = 0; k < 4; k++) { const y = 42 + ((k + Math.floor(now / 2)) % 4); if (y < 45) [2, 3, 4, 60, 61].forEach((x) => { if (inner(x, y)) px(c, x, y, C.a1); }); }
+  loom(c, 9, 6, { frame: now });
+
+  // The other end of the workshop: a finished piece, and more thread.
+  tapestry(c, 163, 11, P.creeper, 2, 'black', 'green');
+  draw(c, S.spool('yellow'), 151, FLOOR - 9);
+  draw(c, S.spool('cyan'), 185, FLOOR - 8);
+  draw(c, S.spool('red'), 174, FLOOR - 7);
+  draw(c, S.spool('cream'), 163, FLOOR - 8);
+
+  // Fluff in the lamplight.
+  const motes = rng(31);
+  for (let k = 0; k < 12; k++) {
+    const x = 60 + Math.floor(motes() * 10), y = 8 + Math.floor(motes() * 40), start = Math.floor(motes() * 16);
+    if ((now - start + 16) % 16 < 5 && wall(x, y)) px(c, x, y, C.w7);
+  }
+
+  frame(c, W, H, 4, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

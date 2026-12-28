@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "warpweft:block/jacquard_head"
+    },
+    "facing=west": {
+      "model": "warpweft:block/jacquard_head",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "warpweft:block/jacquard_head",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "warpweft:block/jacquard_head",
+      "y": 270
+    }
+  }
+}

@@ -6,6 +6,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/ISenseHostility/Create-Warp-n-Weft/build.yml?branch=main&style=for-the-badge&label=Tests&labelColor=182849)](https://github.com/ISenseHostility/Create-Warp-n-Weft/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-dba13c?style=for-the-badge&labelColor=182849)](LICENSE)
 
+<a href="https://www.curseforge.com/projects/1914090"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
 <a href="https://fabricmc.net/use/"><img src="branding/badges/fabric.png" alt="Runs on Fabric" height="40"></a>
 <a href="https://files.minecraftforge.net/"><img src="branding/badges/forge.png" alt="Runs on Forge" height="40"></a>
 <a href="https://neoforged.net/"><img src="branding/badges/neoforge.png" alt="Runs on NeoForge" height="40"></a>
@@ -90,7 +91,7 @@ Click or drag to punch holes, and do it again to close them. The buttons add and
 <a name="installation"></a>
 <img src="branding/headers/installation.png" alt="Installation" width="100%">
 
-Put the file for your Minecraft version and loader in your `mods` folder, together with what it needs:
+Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/projects/1914090) and put it in your `mods` folder, together with what it needs:
 
 | Minecraft | Loader | Also needs |
 | --- | --- | --- |
@@ -98,8 +99,6 @@ Put the file for your Minecraft version and loader in your `mods` folder, togeth
 | 1.21.1 | [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.10 or newer |
 | 1.20.1 | [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.8 or newer |
 | 1.20.1 | [Fabric](https://fabricmc.net/use/) | [Create Fabric](https://www.curseforge.com/minecraft/mc-mods/create-fabric) 6.0.8 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
-
-There is no release yet. Until there is, you can download the files from the newest [build](https://github.com/ISenseHostility/Create-Warp-n-Weft/actions/workflows/build.yml) if you are signed in to GitHub, or [build them yourself](#building).
 
 In multiplayer, both the server and the players need it, just like Create.
 
@@ -158,7 +157,7 @@ Replace `neoforge-1.21.1` with the name of any other folder in [`versions/`](ver
 | `shared/minecraft-1.20.1` | What 1.20.1 has in another place or format, such as the recipes |
 | `versions` | One small project for every version, with its settings and what only that loader needs |
 
-**Publishing:** the [publish](.github/workflows/publish.yml) workflow tests every version and uploads the files to CurseForge when you publish a release on GitHub. It needs a repository secret named `CURSEFORGE_TOKEN` (a [CurseForge API token](https://legacy.curseforge.com/account/api-tokens)) and a repository variable named `CURSEFORGE_PROJECT_ID`. Start it by hand for a dry run. The changelog comes from [`CHANGELOG.md`](CHANGELOG.md), and the text of the CurseForge page is in [`curseforge.html`](curseforge.html).
+**Publishing:** the [publish](.github/workflows/publish.yml) workflow tests every version and uploads the files to CurseForge when you publish a release on GitHub. It needs a repository secret named `CURSEFORGE_TOKEN` (a [CurseForge API token](https://legacy.curseforge.com/account/api-tokens)) and a repository variable named `CURSEFORGE_PROJECT_ID` (`1914090`). Start it by hand for a dry run. The changelog comes from [`CHANGELOG.md`](CHANGELOG.md), and the text of the CurseForge page is in [`curseforge.html`](curseforge.html).
 
 **Branding:** the images are drawn in code too. See [`branding/`](branding).
 

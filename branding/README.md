@@ -19,7 +19,7 @@ changes.
 | [`recipes.png`](recipes.png) | 1600 × 960 | The crafting recipes |
 | [`footer.png`](footer.png) | 1600 × 208 | Closing banner |
 | [`headers/`](headers) | 1600 × 160 | Section headers |
-| [`badges/`](badges) | 80 px high | Loader, LTS, dependency and GitHub badges. Show them at `height="40"` |
+| [`badges/`](badges) | 80 px high | Download, loader, LTS, dependency and GitHub badges. Show them at `height="40"` |
 | [`in-game/`](in-game) | 640 to 960 px wide | Pictures and a clip from the game |
 | [`warpweft.png`](../shared/all/resources/warpweft.png) | 256 × 256 | The mod icon in the game |
 
@@ -68,6 +68,6 @@ list and render again.
 ## Credits
 
 - Fonts: Jersey 10, Silkscreen and Pixelify Sans, under the SIL Open Font License ([`src/fonts/OFL.txt`](src/fonts/OFL.txt)).
-- GitHub glyph: [Simple Icons](https://simpleicons.org) (CC0).
+- CurseForge and GitHub glyphs: [Simple Icons](https://simpleicons.org) (CC0).
 - Everything else is drawn for this mod, under its [MIT License](../LICENSE). No Minecraft or Create textures are used,
   apart from what is visible in the pictures in `in-game/`.

@@ -21,7 +21,7 @@ afterEvaluate {
         version = project.version
         displayName = "$mod_version for ${loaders.collect { loaderNames[it] }.join('/')} $minecraft_version (LTS)"
         changelog = changesInThisVersion
-        type = mod_version.startsWith('0.') ? BETA : STABLE
+        type = STABLE
         modLoaders.addAll(loaders)
         dryRun = !token.present || providers.environmentVariable('PUBLISH_DRY_RUN').getOrElse('false') == 'true'
 

@@ -6,7 +6,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/ISenseHostility/Create-Warp-n-Weft/build.yml?branch=main&style=for-the-badge&label=Tests&labelColor=182849)](https://github.com/ISenseHostility/Create-Warp-n-Weft/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-dba13c?style=for-the-badge&labelColor=182849)](LICENSE)
 
-<a href="https://www.curseforge.com/projects/1914090"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/create-warp-weft"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
 <a href="https://fabricmc.net/use/"><img src="branding/badges/fabric.png" alt="Runs on Fabric" height="40"></a>
 <a href="https://files.minecraftforge.net/"><img src="branding/badges/forge.png" alt="Runs on Forge" height="40"></a>
 <a href="https://neoforged.net/"><img src="branding/badges/neoforge.png" alt="Runs on NeoForge" height="40"></a>
@@ -91,7 +91,7 @@ Click or drag to punch holes, and do it again to close them. The buttons add and
 <a name="installation"></a>
 <img src="branding/headers/installation.png" alt="Installation" width="100%">
 
-Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/projects/1914090) and put it in your `mods` folder, together with what it needs:
+Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-warp-weft) and put it in your `mods` folder, together with what it needs:
 
 | Minecraft | Loader | Also needs |
 | --- | --- | --- |

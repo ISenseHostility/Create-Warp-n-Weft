@@ -28,30 +28,29 @@
   </div>
 </div>
 <script>
-  const { C, S, canvas, px, vGradient, glow, draw, threads, floor, frame, scaled, ready } = PX;
+  const { C, S, px, vGradient, glow, draw, threads, floor, frame, P, grown, winding, clock, loop, sway, show } = PX;
   const W = 200, H = 26, SCALE = 8, FLOOR = 21;
 
-  const art = canvas(W, H);
-  const c = art.getContext('2d', { willReadFrequently: true });
-  vGradient(c, 0, 0, W, H, [C.w1, C.w2, C.w3, C.w4]);
-  const inside = frame(c, W, H, 3, C.ink, null);
-  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
-  const wall = (x, y) => inner(x, y) && y < FLOOR;
-  glow(c, 26, 14, 24, [C.w4, C.w5], wall);
-  glow(c, 176, 14, 24, [C.w4, C.w5], wall);
-  floor(c, W, FLOOR, H - 1, inner);
-  // Loose ends.
-  threads(c, 0, 3, 52, 3, ['red'], 3, wall);
-  threads(c, 148, 3, 199, 3, ['yellow'], 3, wall);
-  draw(c, S.spool('red'), 8, FLOOR - 10);
-  draw(c, S.spool('yellow'), 21, FLOOR - 9);
-  draw(c, S.spool('cyan'), 34, FLOOR - 10);
-  draw(c, S.shuttle('red'), 152, FLOOR - 4);
-  draw(c, S.cloth(), 170, FLOOR - 14);
-  draw(c, S.cards(), 186, FLOOR - 11);
-  frame(c, W, H, 3, C.ink, null);
-  document.getElementById('art').prepend(scaled(art, SCALE));
-  ready();
+  show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.w1, C.w2, C.w3, C.w4]);
+    const inside = frame(c, W, H, 3, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+    const wall = (x, y) => inner(x, y) && y < FLOOR;
+    glow(c, 26, 14, 24, [C.w4, C.w5], wall);
+    glow(c, 176, 14, 24, [C.w4, C.w5], wall);
+    floor(c, W, FLOOR, H - 1, inner);
+    // Loose ends, blowing about.
+    threads(c, 0, 3, 52, 3, ['red'], 3 + sway(), wall, 200 - Math.floor(loop(2) * 8));
+    threads(c, 148, 3, 199, 3, ['yellow'], 3 - sway(), wall, Math.floor(loop(2) * 8));
+    const beat = (clock.at > 3 && clock.at < 7) || (clock.at > 8 && clock.at < 12);
+    draw(c, S.spool('red', winding()), 8, FLOOR - 10);
+    draw(c, S.spool('yellow', winding()), 21, FLOOR - 9);
+    draw(c, S.spool('cyan', winding()), 34, FLOOR - 10);
+    draw(c, S.shuttle('red'), 152 - Math.round(2.5 * (1 - Math.cos(2 * Math.PI * loop()))), FLOOR - 4);
+    draw(c, S.cloth(beat ? grown(P.heart) : P.heart), 170, FLOOR - 14);
+    draw(c, S.cards(Math.floor(loop() * 12)), 186, FLOOR - 11);
+    frame(c, W, H, 3, C.ink, null);
+  }, 24);
 </script>
 </body>
 </html>

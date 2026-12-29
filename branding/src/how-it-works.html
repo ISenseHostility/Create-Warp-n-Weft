@@ -16,14 +16,8 @@
 <body>
 <div id="art"><div class="layer"></div></div>
 <script>
-  const { C, P, S, canvas, px, rect, vGradient, glow, draw, card, cloth, cog, loom, frame, scaled, ready } = PX;
+  const { C, P, S, px, rect, vGradient, glow, draw, card, cloth, cog, loom, frame, clock, loop, sway, winding, show, canvas } = PX;
   const W = 200, H = 58, SCALE = 8;
-
-  const art = canvas(W, H);
-  const c = art.getContext('2d', { willReadFrequently: true });
-  vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
-  frame(c, W, H, 3, C.ink, null);
-  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
 
   const STEPS = [
     ['Punch it', 'Draw a picture in the<br><b>punch cards</b>'],
@@ -33,40 +27,52 @@
   ];
   const wide = 42, gap = 8, left = 4;
   STEPS.forEach(([name, note], i) => {
-    const x0 = left + i * (wide + gap), y0 = 5, h = 29, cx = x0 + wide / 2;
+    const x0 = left + i * (wide + gap);
     document.querySelector('.layer').insertAdjacentHTML('beforeend',
       `<div class="step" style="left:${x0 * SCALE}px"><div class="wordmark"><span class="back">${name}</span><span class="front"><i class="${i === 3 ? 'madder' : 'cream'}">${name}</i></span></div><div class="note">${note}</div></div>`);
-    const room = (x, y) => x > x0 && x < x0 + wide - 1 && y > y0 && y < y0 + h - 1;
-    rect(c, x0, y0, wide, h, C.ink);
-    vGradient(c, x0 + 1, y0 + 1, wide - 2, h - 2, [C.w1, C.w2, C.w3]);
-    glow(c, cx, y0 + 14, 18, [C.w3, C.w4, C.w5], room);
-    const inRoom = canvas(W, H), r = inRoom.getContext('2d');
-    if (i === 0) {
-      for (let k = 0; k < 4; k++) {
-        const y = y0 + 3 + k * 6;
-        if (k < 3) [cx - 10, cx + 9].forEach((x) => px(r, x, y + 5, C.r2));
-        card(r, cx - 18, y, 16, 2, 5, (q) => P.heart[k * 2 + 2][q], true);
-      }
-    } else if (i === 1) {
-      draw(r, S.spool('red'), cx - 18, y0 + 11); draw(r, S.spool('yellow'), cx + 7, y0 + 11);
-      draw(r, S.spool('cream'), cx - 6, y0 + 11); draw(r, S.spool('cyan'), cx - 12, y0 + 2); draw(r, S.spool('blue'), cx + 1, y0 + 2);
-    } else if (i === 2) {
-      // Half a loom, close by.
-      loom(r, cx - 25, y0 - 22, { frame: 9 });
-    } else {
-      rect(r, x0 + 1, y0 + 1, wide - 2, 1, C.w1);
-      const x = cx - 16, y = y0 + 4;
-      rect(r, x - 1, y - 1, 34, 23, C.ink);
-      cloth(r, x, y, 16, 11, 2, (q, k) => P.star[k + 2][q], () => 'yellow', () => 'blue');
-      rect(r, x - 3, y - 3, 38, 3, C.ink); rect(r, x - 2, y - 2, 36, 1, C.woodPale);
-    }
-    for (let y = y0 + 1; y < y0 + h - 1; y++) c.drawImage(inRoom, x0 + 1, y, wide - 2, 1, x0 + 1, y, wide - 2, 1);
-    if (i < 3) draw(c, S.next(), x0 + wide - 1, y0 + 10);
   });
 
-  frame(c, W, H, 3, C.ink, null);
-  document.getElementById('art').prepend(scaled(art, SCALE));
-  ready();
+  show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
+    frame(c, W, H, 3, C.ink, null);
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
+
+    STEPS.forEach((_, i) => {
+      const x0 = left + i * (wide + gap), y0 = 5, h = 29, cx = x0 + wide / 2;
+      const room = (x, y) => x > x0 && x < x0 + wide - 1 && y > y0 && y < y0 + h - 1;
+      rect(c, x0, y0, wide, h, C.ink);
+      vGradient(c, x0 + 1, y0 + 1, wide - 2, h - 2, [C.w1, C.w2, C.w3]);
+      glow(c, cx, y0 + 14, 18, [C.w3, C.w4, C.w5], room);
+      const inRoom = canvas(W, H), r = inRoom.getContext('2d');
+      if (i === 0) {
+        for (let k = 0; k < 4; k++) {
+          const y = y0 + 3 + k * 6;
+          if (k < 3) [cx - 10, cx + 9].forEach((x) => px(r, x, y + 5, C.r2));
+          // Punched from left to right, one card after another.
+          const punched = clock.at < 4 ? 64 : (clock.at - 4) * 1.7;
+          card(r, cx - 18, y, 16, 2, 5, (q) => k * 16 + q < punched && P.heart[k * 2 + 2][q], true);
+        }
+      } else if (i === 1) {
+        [['red', -18, 11], ['yellow', 7, 11], ['cream', -6, 11], ['cyan', -12, 2], ['blue', 1, 2]].forEach(([dye, x, y]) => draw(r, S.spool(dye, winding()), cx + x, y0 + y));
+      } else if (i === 2) {
+        // Half a loom, close by.
+        loom(r, cx - 25, y0 - 22, { frame: 9 + Math.floor(clock.at / 3) });
+      } else {
+        rect(r, x0 + 1, y0 + 1, wide - 2, 1, C.w1);
+        const x = cx - 16, y = y0 + 4;
+        // It hangs in a draft, and moves more towards the bottom.
+        const hung = canvas(40, 24), h = hung.getContext('2d');
+        rect(h, 2, 0, 34, 23, C.ink);
+        cloth(h, 3, 1, 16, 11, 2, (q, k) => P.star[k + 2][q], () => 'yellow', () => 'blue');
+        for (let j = 0; j < 23; j++) r.drawImage(hung, 0, j, 40, 1, x - 3 + Math.round(1.4 * j / 22 * sway(2)), y - 1 + j, 40, 1);
+        rect(r, x - 3, y - 3, 38, 3, C.ink); rect(r, x - 2, y - 2, 36, 1, C.woodPale);
+      }
+      for (let y = y0 + 1; y < y0 + h - 1; y++) c.drawImage(inRoom, x0 + 1, y, wide - 2, 1, x0 + 1, y, wide - 2, 1);
+      if (i < 3) draw(c, S.next(), x0 + wide - 1 + Math.round(0.8 * sway(2)), y0 + 10);
+    });
+
+    frame(c, W, H, 3, C.ink, null);
+  }, 48);
 </script>
 </body>
 </html>

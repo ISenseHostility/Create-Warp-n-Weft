@@ -21,68 +21,71 @@
   </div>
 </div>
 <script>
-  const { C, P, S, canvas, px, rect, vGradient, glow, draw, loom, card, frame, scaled, ready } = PX;
+  const { C, P, S, px, rect, vGradient, glow, draw, loom, card, frame, hop, loop, sway, winding, clock, show } = PX;
   const W = 200, H = 120, SCALE = 8;
 
-  const art = canvas(W, H);
-  const c = art.getContext('2d', { willReadFrequently: true });
-  vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
-  frame(c, W, H, 3, C.ink, null);
-  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
-  // Stitches between the recipes.
-  for (let y = 7; y < H - 6; y++) if (y % 4 < 2) { px(c, 99, y, C.r2); px(c, 100, y, C.r1); }
-  for (let x = 7; x < W - 6; x++) if (x % 4 < 2) { px(c, x, 59, C.r2); px(c, x, 60, C.r1); }
+  show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
+    frame(c, W, H, 3, C.ink, null);
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
+    // Stitches between the recipes.
+    for (let y = 7; y < H - 6; y++) if (y % 4 < 2) { px(c, 99, y, C.r2); px(c, 100, y, C.r1); }
+    for (let x = 7; x < W - 6; x++) if (x % 4 < 2) { px(c, x, 59, C.r2); px(c, x, 60, C.r1); }
 
-  const slot = (x, y, s) => {
-    rect(c, x, y, s, s, C.w1);
-    rect(c, x, y, s, 1, C.ink); rect(c, x, y, 1, s, C.ink);
-    rect(c, x + 1, y + s - 1, s - 1, 1, C.w5); rect(c, x + s - 1, y + 1, 1, s - 1, C.w5);
-  };
-  const recipe = (x0, y0, rows, count, result) => {
-    rows.forEach((row, j) => row.forEach((name, i) => {
-      slot(x0 + i * 14, y0 + j * 14, 14);
-      if (!name) return;
-      const [sprite, dye] = name.split(':'), spr = S[sprite](dye);
-      draw(c, spr, x0 + i * 14 + Math.floor((14 - spr.w) / 2), y0 + j * 14 + Math.floor((14 - spr.h) / 2));
-    }));
-    draw(c, S.next(), x0 + 44, y0 + 16);
-    slot(x0 + 56, y0 + 6, 30);
-    glow(c, x0 + 71, y0 + 21, 16, [C.w2, C.w3, C.w4], (x, y) => x > x0 + 56 && x < x0 + 85 && y > y0 + 6 && y < y0 + 35);
-    result(x0 + 71, y0 + 21);
-    if (count > 1) draw(c, PX.mask(count === 2 ? ['###', '..#', '###', '#..', '###'] : ['###', '#.#', '###', '#.#', '###'], { fill: C.white, light: C.white, dark: C.creamDim, outline: C.ink }), x0 + 79, y0 + 28);
-  };
-  const L = 'vanillaLoom', H_ = 'shaft', K = 'andesiteCasing', A = 'andesiteAlloy', B = 'brassSheet', G = 'cogwheel', T = 'string', R = 'paper';
-  const small = (paint) => (cx, cy) => paint(Math.round(cx), Math.round(cy));
-  recipe(7, 13, [[null, L, null], [H_, K, H_], [A, K, A]], 1, small((x, y) => miniLoom(x - 12, y - 11)));
-  recipe(107, 13, [[B, G, B], [T, T, T], [B, null, B]], 1, small((x, y) => miniHead(x - 12, y - 11)));
-  recipe(7, 72, [[R, R, R], [T, null, T], [R, R, R]], 1, small((x, y) => { const s = S.cards(); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
-  recipe(107, 72, [[null, null, null], ['stick', 'wool:red', null], [null, null, null]], 2, small((x, y) => { const s = S.spool('red'); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
+    const slot = (x, y, s) => {
+      rect(c, x, y, s, s, C.w1);
+      rect(c, x, y, s, 1, C.ink); rect(c, x, y, 1, s, C.ink);
+      rect(c, x + 1, y + s - 1, s - 1, 1, C.w5); rect(c, x + s - 1, y + 1, 1, s - 1, C.w5);
+    };
+    const recipe = (x0, y0, rows, count, result) => {
+      const order = rows.flat().map((name, i) => (name ? i : -1)).filter((i) => i >= 0);
+      rows.forEach((row, j) => row.forEach((name, i) => {
+        slot(x0 + i * 14, y0 + j * 14, 14);
+        if (!name) return;
+        const [sprite, dye] = name.split(':'), spr = S[sprite](dye);
+        draw(c, spr, x0 + i * 14 + Math.floor((14 - spr.w) / 2), y0 + j * 14 + Math.floor((14 - spr.h) / 2) - hop(order.indexOf(j * 3 + i)));
+      }));
+      draw(c, S.next(), x0 + 44 + Math.round(sway(2)), y0 + 16);
+      slot(x0 + 56, y0 + 6, 30);
+      glow(c, x0 + 71, y0 + 21, 16, [C.w2, C.w3, C.w4], (x, y) => x > x0 + 56 && x < x0 + 85 && y > y0 + 6 && y < y0 + 35);
+      result(x0 + 71, y0 + 21);
+      if (count > 1) draw(c, PX.mask(count === 2 ? ['###', '..#', '###', '#..', '###'] : ['###', '#.#', '###', '#.#', '###'], { fill: C.white, light: C.white, dark: C.creamDim, outline: C.ink }), x0 + 79, y0 + 28);
+    };
+    const L = 'vanillaLoom', H_ = 'shaft', K = 'andesiteCasing', A = 'andesiteAlloy', B = 'brassSheet', G = 'cogwheel', T = 'string', R = 'paper';
+    const small = (paint) => (cx, cy) => paint(Math.round(cx), Math.round(cy));
+    recipe(7, 13, [[null, L, null], [H_, K, H_], [A, K, A]], 1, small((x, y) => miniLoom(x - 12, y - 11)));
+    recipe(107, 13, [[B, G, B], [T, T, T], [B, null, B]], 1, small((x, y) => miniHead(x - 12, y - 11)));
+    recipe(7, 72, [[R, R, R], [T, null, T], [R, R, R]], 1, small((x, y) => { const s = S.cards(Math.floor(loop(2) * 12)); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
+    recipe(107, 72, [[null, null, null], ['stick', 'wool:red', null], [null, null, null]], 2, small((x, y) => { const s = S.spool('red', winding()); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
 
-  function box(x, y, w, h, fill, light, dark) {
-    rect(c, x - 1, y - 1, w + 2, h + 2, C.ink); rect(c, x, y, w, h, fill);
-    rect(c, x, y, w, 1, light); rect(c, x, y, 1, h, light); rect(c, x, y + h - 1, w, 1, dark); rect(c, x + w - 1, y, 1, h, dark);
-  }
-  /** The Power Loom without its head, 24 by 22 pixels, with striped cloth. */
-  function miniLoom(x, y) {
-    box(x, y + 1, 24, 3, C.a3, C.a5, C.a1);
-    rect(c, x + 3, y + 5, 18, 14, C.w0);
-    const dyes = ['red', 'red', 'orange', 'orange', 'yellow', 'yellow', 'green', 'green', 'cyan'];
-    for (let q = 0; q < 9; q++) for (let j = 5; j < 9; j++) px(c, x + 3 + q * 2, y + j, PX.DYES[dyes[q]][1]);
-    PX.cloth(c, x + 3, y + 9, 9, 4, 2, () => true, (q) => dyes[q], () => 'cream');
-    box(x + 1, y + 5, 2, 13, C.wood, C.woodLight, C.woodDark); box(x + 21, y + 5, 2, 13, C.wood, C.woodLight, C.woodDark);
-    box(x, y + 18, 24, 3, C.a3, C.a5, C.a1);
-  }
-  /** The Jacquard Head, just as big. */
-  function miniHead(x, y) {
-    rect(c, x + 3, y + 3, 18, 16, C.w0);
-    for (let k = 0; k < 4; k++) { card(c, x + 3, y + 4 + k * 4, 7, 2, 4, (q) => P.heart[k * 2 + 2][q * 2 + 1], true); if (k < 3) [x + 6, x + 17].forEach((X) => px(c, X, y + 7 + k * 4, C.r2)); }
-    box(x + 1, y + 1, 2, 18, C.wood, C.woodLight, C.woodDark); box(x + 21, y + 1, 2, 18, C.wood, C.woodLight, C.woodDark);
-    box(x, y, 24, 2, C.brass, C.brassLight, C.brassDark); box(x, y + 19, 24, 2, C.a3, C.a5, C.a1);
-  }
+    function box(x, y, w, h, fill, light, dark) {
+      rect(c, x - 1, y - 1, w + 2, h + 2, C.ink); rect(c, x, y, w, h, fill);
+      rect(c, x, y, w, 1, light); rect(c, x, y, 1, h, light); rect(c, x, y + h - 1, w, 1, dark); rect(c, x + w - 1, y, 1, h, dark);
+    }
+    /** The Power Loom without its head, 24 by 22 pixels, with striped cloth. */
+    function miniLoom(x, y) {
+      box(x, y + 1, 24, 3, C.a3, C.a5, C.a1);
+      rect(c, x + 3, y + 5, 18, 14, C.w0);
+      const dyes = ['red', 'red', 'orange', 'orange', 'yellow', 'yellow', 'green', 'green', 'cyan'];
+      for (let q = 0; q < 9; q++) for (let j = 5; j < 9; j++) px(c, x + 3 + q * 2, y + j, PX.DYES[dyes[q]][1]);
+      PX.cloth(c, x + 3, y + 9, 9, 4, 2, () => true, (q) => dyes[q], () => 'cream');
+      // The shuttle goes there and back, out of sight at both ends.
+      const over = Math.round(7 - 12 * Math.cos(2 * Math.PI * loop(2)));
+      if (over >= 0 && over <= 14) rect(c, x + 3 + over, y + 6, 4, 2, C.woodLight);
+      box(x + 1, y + 5, 2, 13, C.wood, C.woodLight, C.woodDark); box(x + 21, y + 5, 2, 13, C.wood, C.woodLight, C.woodDark);
+      box(x, y + 18, 24, 3, C.a3, C.a5, C.a1);
+    }
+    /** The Jacquard Head, just as big. */
+    function miniHead(x, y) {
+      const read = Math.floor(loop() * 12); // the cards move up one by one
+      rect(c, x + 3, y + 3, 18, 16, C.w0);
+      for (let k = 0; k < 4; k++) { card(c, x + 3, y + 4 + k * 4, 7, 2, 4, (q) => P.heart[2 + (k + read) % 4 * 2][q * 2 + 1], true); if (k < 3) [x + 6, x + 17].forEach((X) => px(c, X, y + 7 + k * 4, C.r2)); }
+      box(x + 1, y + 1, 2, 18, C.wood, C.woodLight, C.woodDark); box(x + 21, y + 1, 2, 18, C.wood, C.woodLight, C.woodDark);
+      box(x, y, 24, 2, C.brass, C.brassLight, C.brassDark); box(x, y + 19, 24, 2, C.a3, C.a5, C.a1);
+    }
 
-  frame(c, W, H, 3, C.ink, null);
-  document.getElementById('art').prepend(scaled(art, SCALE));
-  ready();
+    frame(c, W, H, 3, C.ink, null);
+  }, 48);
 </script>
 </body>
 </html>

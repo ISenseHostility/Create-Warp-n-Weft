@@ -21,7 +21,7 @@
 </div>
 
 <a name="about"></a>
-<img src="branding/headers/about.png" alt="About" width="100%">
+<img src="branding/headers/about.gif" alt="About" width="100%">
 
 **Create: Warp & Weft** is an addon for [Create](https://www.curseforge.com/minecraft/mc-mods/create) about weaving, the way real mills did it two hundred years ago. You draw a picture by punching holes in a chain of **punch cards**. A **Jacquard Head** reads them, one card for every turn of the shaft, and the **Power Loom** below it weaves your picture into cloth. Then hang it on your wall, or use it as a carpet.
 
@@ -30,7 +30,7 @@
 </div>
 
 <a name="features"></a>
-<img src="branding/headers/features.png" alt="Features" width="100%">
+<img src="branding/headers/features.gif" alt="Features" width="100%">
 
 - **🃏 Draw your own patterns:** every punch card is one row of 16 stitches. Up to 16 cards make a chain, and shorter chains repeat.
 - **🧵 Sixteen colors of thread:** give each of the 16 warp threads its own color, and change the shuttle's color between rows.
@@ -41,9 +41,9 @@
 - **🥽 At home in Create:** goggle readouts, stress, wrenches and Create's own item tooltips.
 
 <a name="how-it-works"></a>
-<img src="branding/headers/how-it-works.png" alt="How it works" width="100%">
+<img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
 
-<img src="branding/how-it-works.png" alt="Punch a picture in the cards, thread the loom, spin it with a shaft, and hang up the cloth" width="100%">
+<img src="branding/how-it-works.gif" alt="Punch a picture in the cards, thread the loom, spin it with a shaft, and hang up the cloth" width="100%">
 
 1. **Place a Power Loom** and connect a shaft to its left or right side. Put a **Jacquard Head** on top.
 2. **Punch the cards:** right-click with a Punch Card Chain in your hand, and draw your picture.
@@ -62,9 +62,9 @@ A cloth uses two spools of thread: one for the warp and one for the shuttle.
 > Is the loom standing still? Look at it with goggles on. They tell you which color of thread it is waiting for.
 
 <a name="cards"></a>
-<img src="branding/headers/cards.png" alt="Punching the cards" width="100%">
+<img src="branding/headers/cards.gif" alt="Punching the cards" width="100%">
 
-<img src="branding/cards-to-cloth.png" alt="Where a card has a hole, the warp thread is lifted and you see its color. Where it has none, the shuttle's thread goes over it." width="100%">
+<img src="branding/cards-to-cloth.gif" alt="Where a card has a hole, the warp thread is lifted and you see its color. Where it has none, the shuttle's thread goes over it." width="100%">
 
 The threads that run from top to bottom are the **warp**, and the thread that the shuttle carries from side to side is the **weft**. Where a card has a **hole**, the warp thread goes up and you see the warp's color. Where it has **no hole**, you see the shuttle's color.
 
@@ -75,9 +75,9 @@ Click or drag to punch holes, and do it again to close them. The buttons add and
 </div>
 
 <a name="recipes"></a>
-<img src="branding/headers/recipes.png" alt="Recipes" width="100%">
+<img src="branding/headers/recipes.gif" alt="Recipes" width="100%">
 
-<img src="branding/recipes.png" alt="The crafting recipes. They are written out below." width="100%">
+<img src="branding/recipes.gif" alt="The crafting recipes. They are written out below." width="100%">
 
 - **Power Loom:** a loom, two shafts, two andesite casings and two andesite alloy.
 - **Jacquard Head:** four brass sheets, a cogwheel and three string.
@@ -89,7 +89,7 @@ Click or drag to punch holes, and do it again to close them. The buttons add and
 </div>
 
 <a name="installation"></a>
-<img src="branding/headers/installation.png" alt="Installation" width="100%">
+<img src="branding/headers/installation.gif" alt="Installation" width="100%">
 
 Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-warp-weft) and put it in your `mods` folder, together with what it needs:
 
@@ -103,7 +103,7 @@ Download the file for your Minecraft version and loader from [CurseForge](https:
 In multiplayer, both the server and the players need it, just like Create.
 
 <a name="supported-versions"></a>
-<img src="branding/headers/supported-versions.png" alt="Supported versions" width="100%">
+<img src="branding/headers/supported-versions.gif" alt="Supported versions" width="100%">
 
 Every version below is a long-term support (**LTS**) version: they all have the same features, and all get new ones and bug fixes.
 
@@ -118,7 +118,7 @@ Every version below is a long-term support (**LTS**) version: they all have the 
 The gaps are versions that Create isn't out for. There is no official Create for Minecraft 26.x yet, so those files are for [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), an unofficial port of Create to Fabric.
 
 <a name="faq"></a>
-<img src="branding/headers/faq.png" alt="FAQ" width="100%">
+<img src="branding/headers/faq.gif" alt="FAQ" width="100%">
 
 **My loom turns, but it doesn't weave.**<br>
 It needs thread for all 16 warp threads and for the shuttle, in the colors you picked. Goggles and the loom's screen tell you what is missing. It also stops when the output is full of a different cloth.
@@ -136,7 +136,7 @@ Yes. Weave one cloth for each piece, and hang them next to each other. There are
 The two directions of thread in every woven cloth. The warp is stretched on the loom, and the weft goes over and under it.
 
 <a name="building"></a>
-<img src="branding/headers/building.png" alt="Building from source" width="100%">
+<img src="branding/headers/building.gif" alt="Building from source" width="100%">
 
 You need Java 25 to run Gradle, and Java 17 and 21 for the older versions of Minecraft. Gradle finds them itself if they are installed. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -162,13 +162,13 @@ Replace `neoforge-1.21.1` with the name of any other folder in [`versions/`](ver
 **Branding:** the images are drawn in code too. See [`branding/`](branding).
 
 <a name="support"></a>
-<img src="branding/headers/support.png" alt="Support" width="100%">
+<img src="branding/headers/support.gif" alt="Support" width="100%">
 
 Found a bug, or have an idea? Open an [issue](https://github.com/ISenseHostility/Create-Warp-n-Weft/issues). For a bug, please include your Minecraft, loader and Create versions, and your `latest.log`.
 
 Create: Warp & Weft is a fan-made addon. It isn't made or endorsed by the Create team or Mojang.
 
-<img src="branding/footer.png" alt="Happy weaving. Psst: punch cards wove cloth long before computers." width="100%">
+<img src="branding/footer.gif" alt="Happy weaving. Psst: punch cards wove cloth long before computers." width="100%">
 
 <div align="center">
 

@@ -21,7 +21,7 @@
   </div>
 </div>
 <script>
-  const { C, canvas, px, vGradient, glow, dither, draw, compose, S, P, cloth, frame, scaled, ready, param } = PX;
+  const { C, px, vGradient, glow, dither, draw, compose, S, P, cloth, frame, param, loop, sway, glint, show, winding, clock } = PX;
   const W = 200, H = 20, SCALE = 8;
   const title = param('title', 'Section');
   const iconName = param('icon', 'star');
@@ -29,47 +29,55 @@
   document.querySelector('.front i').textContent = title;
 
   document.fonts.ready.then(() => {
-    const art = canvas(W, H);
-    const c = art.getContext('2d');
-    vGradient(c, 0, 0, W, H, [C.w4, C.w3, C.w2]);
-    const inside = frame(c, W, H, 3, C.ink, null);
+    show(W, H, SCALE, (c) => {
+      vGradient(c, 0, 0, W, H, [C.w4, C.w3, C.w2]);
+      const inside = frame(c, W, H, 3, C.ink, null);
 
-    // Bevel: light from above on the top edge, shadow at the bottom.
-    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w1); }
+      // Bevel: light from above on the top edge, shadow at the bottom.
+      for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w1); }
 
-    // A woven band comes in from the right.
-    const titleEnd = Math.ceil((200 + document.querySelector('.title').offsetWidth) / SCALE) + 6;
-    const fade = 44, high = P.band.length, y0 = 3;
-    const seen = (x, y) => x >= titleEnd && x < W - 2 && inside(x, y) && dither(x, y, Math.min(1, (x - titleEnd) / fade), false, true);
-    for (let x = titleEnd; x < W - 2; x++) [y0 - 1, y0 + high].forEach((y) => { if (seen(x, y)) px(c, x, y, C.ink); });
-    cloth(c, W - 2 - 28 * 7, y0, 28 * 7, high, 1, (q, r) => P.band[r][q % 28], () => 'cream', (r) => (r === 1 || r === 12 ? 'yellow' : 'red'), seen);
+      // A woven band runs in from the right.
+      const titleEnd = Math.ceil((200 + document.querySelector('.title').offsetWidth) / SCALE) + 6;
+      const fade = 44, high = P.band.length, y0 = 3;
+      const seen = (x, y) => x >= titleEnd && x < W - 2 && inside(x, y) && dither(x, y, Math.min(1, (x - titleEnd) / fade), false, true);
+      for (let x = titleEnd; x < W - 2; x++) [y0 - 1, y0 + high].forEach((y) => { if (seen(x, y)) px(c, x, y, C.ink); });
+      cloth(c, W - 2 - 28 * 7, y0, 28 * 7, high, 1, (q, r) => P.band[r][(q + clock.at) % 28], () => 'cream', (r) => (r === 1 || r === 12 ? 'yellow' : 'red'), seen);
 
-    // Icon slot on the left.
-    const icons = {
-      spool: () => S.spool('red'),
-      star: () => S.star(),
-      gear: () => S.gear(15),
-      cards: () => S.cards(),
-      cloth: () => S.cloth(),
-      table: () => S.craftingTable(),
-      shield: () => S.shield(),
-      puzzle: () => S.puzzle(),
-      question: () => S.question(),
-      hammer: () => S.hammer(),
-      bubble: () => S.bubble(),
-      arrow: () => {
-        const a = S.arrow(), t = S.tray();
-        return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, 0]]);
+      // Icon slot on the left. Every icon moves a little.
+      const bob = Math.round(0.8 * sway());
+      const icons = {
+        spool: () => S.spool('red', winding()),
+        star: () => {
+        // Two corners twinkle.
+        const shine = sway(), white = { w: 1, h: 1, data: [[C.creamLight]] }, soft = { w: 1, h: 1, data: [[C.brassLight]] }, parts = [[S.star(), 2, 2]];
+        [[2, 3], [12, 11]].forEach(([x, y]) => {
+          if (shine > 0.75) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => parts.push([soft, x + i, y + j]));
+          if (shine > 0.3) parts.push([white, x, y]);
+        });
+        return compose(15, 15, parts);
       },
-    };
-    const spr = icons[iconName]();
-    const slot = { x: 3, y: 1, w: 18, h: 18 };
-    glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 12, [C.w4, C.w5, C.w6], (x, y) => inside(x, y) && y > 1 && y < H - 2);
-    draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2), slot.y + Math.floor((slot.h - spr.h) / 2));
+        gear: () => S.gear(15, loop() * Math.PI / 4),
+        cards: () => S.cards(Math.floor(loop() * 12)),
+        cloth: () => glint(S.cloth()),
+        table: () => glint(S.craftingTable()),
+        shield: () => glint(S.shield()),
+        puzzle: () => S.puzzle(),
+        question: () => S.question(),
+        hammer: () => S.hammer(),
+        bubble: () => S.bubble([3, 0, 1, 2][Math.floor(loop() * 4)]),
+        arrow: () => {
+          const a = S.arrow(), t = S.tray();
+          return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, bob]]);
+        },
+      };
+      const spr = icons[iconName]();
+      const down = { question: bob, hammer: sway(2) > 0.6 ? 1 : 0 }[iconName] || 0, right = iconName === 'puzzle' ? Math.max(0, bob) : 0;
+      const slot = { x: 3, y: 1, w: 18, h: 18 };
+      glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 12, [C.w4, C.w5, C.w6], (x, y) => inside(x, y) && y > 1 && y < H - 2);
+      draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2) + right, slot.y + Math.floor((slot.h - spr.h) / 2) + down);
 
-    frame(c, W, H, 3, C.ink, null);
-    document.getElementById('art').prepend(scaled(art, SCALE));
-    ready();
+      frame(c, W, H, 3, C.ink, null);
+    }, 28);
   });
 </script>
 </body>

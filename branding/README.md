@@ -11,6 +11,7 @@ changes.
 | File | Size | Used for |
 | --- | --- | --- |
 | [`icon.png`](icon.png) | 512 × 512 | Project avatar on CurseForge |
+| [`icon.gif`](icon.gif) | 512 × 512 | The same icon, animated. Its first frame is `icon.png` |
 | [`logo.png`](logo.png) | 1473 × 300 | Icon and wordmark, transparent background |
 | [`banner.gif`](banner.gif) | 1600 × 512 | Animated banner at the top of the README and the CurseForge page. Sixteen frames, one for every row of the cloth |
 | [`banner.png`](banner.png) | 1600 × 512 | The same banner, standing still |

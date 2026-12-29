@@ -823,8 +823,15 @@
     }
     return inside;
   }
+
+  /** The icon moves in icon.gif: this many frames, then it starts over. The first frame is icon.png. */
+  const ICON_FRAMES = 24;
+
   /** The 32×32 mod icon: a woven heart that is still on the loom, with the shuttle in front of it. */
-  function icon() {
+  function icon(f = 0) {
+    // The threads run down from the beam, eight pixels per loop.
+    const wound = Math.floor(f / 3);
+    const thread = (y) => ((y - wound + 8) % 4 < 2 ? C.r2 : C.r3);
     const W = 32, H = 32;
     const sub = canvas(W, H);
     const c = sub.getContext('2d', { willReadFrequently: true });
@@ -835,11 +842,16 @@
 
     // The threads that still have to be woven, from the beam down to the cloth.
     rect(c, 6, 8, 20, 17, C.ink);
-    for (let x = 7; x < 25; x += 2) for (let y = 8; y < 12; y++) { px(c, x, y, y < 10 ? C.r2 : C.r3); px(c, x + 1, y, C.w1); }
+    for (let x = 7; x < 25; x += 2) for (let y = 8; y < 12; y++) { px(c, x, y, thread(y)); px(c, x + 1, y, C.w1); }
 
     // The cloth: 18 by 13 stitches of cream, and a red heart.
     const HEART = ['..................', '...####....####...', '..######..######..', '..##############..', '..##############..', '..##############..', '...############...', '....##########....', '.....########.....', '......######......', '.......####.......', '........##........', '..................'];
     const heart = pattern(HEART);
+    // Two beats per loop, on which the heart grows by a stitch.
+    if ((f > 3 && f < 7) || (f > 8 && f < 12)) {
+      const small = pattern(HEART);
+      heart.forEach((row, r) => row.forEach((_, q) => { row[q] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => small[r + j] && small[r + j][q + i]); }));
+    }
     cloth(c, 7, 12, 18, 13, 1, (q, r) => heart[r][q], () => 'red', () => 'cream');
     // Light on the heart.
     [[10, 14], [11, 14], [10, 15]].forEach(([x, y]) => px(c, x, y, C.r4));
@@ -852,10 +864,10 @@
     rect(c, 3, 3, 26, 6, C.ink);
     rect(c, 4, 4, 24, 4, C.wood); rect(c, 4, 4, 24, 1, C.woodPale); rect(c, 4, 7, 24, 1, C.woodDark);
     [4, 26].forEach((x) => { rect(c, x, 4, 2, 4, C.brass); px(c, x, 4, C.brassPale); px(c, x + 1, 4, C.brassLight); rect(c, x, 7, 2, 1, C.brassDark); });
-    for (let x = 7; x < 25; x += 2) rect(c, x, 5, 1, 2, C.r2);
+    for (let x = 7; x < 25; x += 2) for (let y = 5; y < 7; y++) px(c, x, y, thread(y + 3));
 
-    // The shuttle.
-    draw(c, S.shuttle('red'), 13, 23);
+    // The shuttle, flying to the left and back.
+    draw(c, S.shuttle('red'), 13 - Math.round(5.5 * (1 - Math.cos(2 * Math.PI * f / ICON_FRAMES))), 23);
 
     // Bevelled edge: lit along the top and left, in shadow along the bottom and right.
     frame(c, W, H, 3, C.ink, null);

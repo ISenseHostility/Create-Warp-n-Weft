@@ -362,12 +362,12 @@
     '..##...',
   ], { fill: C.cream, light: C.creamLight, dark: C.creamDark, outline: C.ink });
 
-  S.gear = (d = 13) => {
+  S.gear = (d = 13, turned = 0) => {
     const c = d / 2;
     const inside = (x, y) => {
       const dx = x + 0.5 - c, dy = y + 0.5 - c;
       const r = Math.hypot(dx, dy);
-      const a = Math.atan2(dy, dx) + Math.PI / 8;
+      const a = Math.atan2(dy, dx) + Math.PI / 8 - turned;
       const tooth = ((a / (Math.PI / 4)) % 1 + 1) % 1 < 0.5;
       if (r < d * 0.16) return false;
       return r <= d * 0.36 || (r <= d * 0.5 && tooth);
@@ -394,7 +394,7 @@
     '############....',
   ], { fill: C.green, light: C.greenLight, dark: C.greenDark, outline: C.ink });
 
-  S.bubble = () => {
+  S.bubble = (typed = 3) => {
     const inside = (x, y) => {
       const X = x + 0.5, Y = y + 0.5;
       const inRect = (X >= 1 && X <= 14 && Y >= 0 && Y <= 9) && !(
@@ -402,7 +402,7 @@
       const tail = Y > 9 && Y <= 12 && X >= 3 && X <= 3 + (12 - Y) * 1.4 + 0.5;
       return inRect || tail;
     };
-    const dots = [[4, 4], [5, 4], [7, 4], [8, 4], [10, 4], [11, 4], [4, 5], [5, 5], [7, 5], [8, 5], [10, 5], [11, 5]];
+    const dots = [[4, 4], [5, 4], [4, 5], [5, 5], [7, 4], [8, 4], [7, 5], [8, 5], [10, 4], [11, 4], [10, 5], [11, 5]].slice(0, typed * 4);
     return bevel(15, 12, inside, {
       fill: C.cream, light: C.creamLight, dark: C.creamDark, outline: C.ink,
       paint: (x, y) => (dots.some(([a, b]) => a === x && b === y) ? C.w3 : null),
@@ -556,6 +556,12 @@
     }
   }
 
+  /** A picture in which every hole is one stitch larger. */
+  const grown = (picture) => picture.map((row, r) => row.map((_, q) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => picture[r + j] && picture[r + j][q + i])));
+
+  /** Whether thread on a spool shows its other side now. */
+  const winding = () => Math.floor(loop(4) * 2);
+
   /** The same, but hanging from a wooden rod, with a border and tassels. */
   function tapestry(ctx, x0, y0, picture, s, warp, weft) {
     const w = 16 * s, h = 16 * s;
@@ -579,18 +585,13 @@
     for (let q = 0; q < cols; q++) if (holes(q)) rect(ctx, x0 + 2 + q * s, y0 + Math.floor((high - 1) / 2), Math.max(1, s - 1), Math.max(1, high - 3), C.woodDeep);
   }
 
-  /** A spool of thread standing on its foot, 10 by 12 pixels. */
-  S.spool = (dye = 'red') => {
+  /** A spool of thread standing on its foot, 10 by 12 pixels. `turned` (0 or 1) makes it look like it winds. */
+  S.spool = (dye = 'red', turned = 0) => {
     const [dark, normal, light] = DYES[dye];
     return shaded([
       'wwwwwwwwww',
       'wwwwwwwwww',
-      '.dnlnnndd.',
-      '.dnllnnnd.',
-      '.dnlnnndd.',
-      '.dnllnnnd.',
-      '.dnlnnndd.',
-      '.dnllnnnd.',
+      ...Array.from({ length: 6 }, (_, k) => ((k + turned) % 2 ? '.dnllnnnd.' : '.dnlnnndd.')),
       'wwwwwwwwww',
       'wwwwwwwwww',
     ], { w: { fill: C.wood, light: C.woodPale, dark: C.woodDark }, d: { fill: dark }, n: { fill: normal }, l: { fill: light } }, { flat: 'dnl' });
@@ -614,12 +615,12 @@
     ], { w: { fill: C.woodLight, light: C.woodPale, dark: C.woodDark }, d: { fill: dark }, n: { fill: normal }, l: { fill: light } }, { flat: 'dnl' });
   };
 
-  /** A little chain of punch cards. */
-  S.cards = () => {
+  /** A little chain of punch cards, moved up by `up` rows of pixels. After 12 it looks the same again. */
+  S.cards = (up = 0) => {
     const holes = ['.#.##..#.', '#..#.##..', '.##..#.#.'];
     const rows = [];
-    holes.forEach((h, k) => { rows.push('ccccccccccc', 'c' + [...h].map((ch) => (ch === '#' ? 'h' : 'c')).join('') + 'c', 'ddddddddddd'); if (k < 2) rows.push('..t.....t..'); });
-    return shaded(rows, { c: { fill: C.cream }, h: { fill: C.woodDeep }, d: { fill: C.creamDark }, t: { fill: C.r2 } }, { flat: 'chdt' });
+    holes.forEach((h, k) => { rows.push('ccccccccccc', 'c' + [...h].map((ch) => (ch === '#' ? 'h' : 'c')).join('') + 'c', 'ddddddddddd'); rows.push('..t.....t..'); });
+    return shaded(rows.map((_, j) => rows[(j + up) % 12]).slice(0, 11), { c: { fill: C.cream }, h: { fill: C.woodDeep }, d: { fill: C.creamDark }, t: { fill: C.r2 } }, { flat: 'chdt' });
   };
 
   /** A piece of cloth with a heart on it, one pixel per stitch. */
@@ -796,12 +797,12 @@
     }
   }
 
-  /** Threads from one place to another, hanging down a little. */
-  function threads(ctx, x0, y0, x1, y1, dyes, sag, mask_) {
+  /** Threads from one place to another, hanging down a little. `pulled` is how many pixels they have moved along. */
+  function threads(ctx, x0, y0, x1, y1, dyes, sag, mask_, pulled = 0) {
     dyes.forEach((d, k) => {
       for (let x = x0; x <= x1; x++) {
         const t = (x - x0) / (x1 - x0), y = Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag + k * 2);
-        if (!mask_ || mask_(x, y)) px(ctx, x, y, DYES[d][(x >> 1) % 4 === 0 ? 0 : 1]);
+        if (!mask_ || mask_(x, y)) px(ctx, x, y, DYES[d][((x + pulled) >> 1) % 4 === 0 ? 0 : 1]);
       }
     });
   }
@@ -846,12 +847,8 @@
 
     // The cloth: 18 by 13 stitches of cream, and a red heart.
     const HEART = ['..................', '...####....####...', '..######..######..', '..##############..', '..##############..', '..##############..', '...############...', '....##########....', '.....########.....', '......######......', '.......####.......', '........##........', '..................'];
-    const heart = pattern(HEART);
     // Two beats per loop, on which the heart grows by a stitch.
-    if ((f > 3 && f < 7) || (f > 8 && f < 12)) {
-      const small = pattern(HEART);
-      heart.forEach((row, r) => row.forEach((_, q) => { row[q] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => small[r + j] && small[r + j][q + i]); }));
-    }
+    const beat = (f > 3 && f < 7) || (f > 8 && f < 12), heart = beat ? grown(pattern(HEART)) : pattern(HEART);
     cloth(c, 7, 12, 18, 13, 1, (q, r) => heart[r][q], () => 'red', () => 'cream');
     // Light on the heart.
     [[10, 14], [11, 14], [10, 15]].forEach(([x, y]) => px(c, x, y, C.r4));
@@ -880,6 +877,51 @@
     return sub;
   }
 
+  // --------------------------------------------------------------- movement
+  /** Where the loop is: frame `at` of `frames`. `show` sets it and everything that moves reads it. A PNG is frame 0. */
+  const clock = { at: 0, frames: 24 };
+
+  /** How far (0..1) something is on its way that starts over `times` times per loop. It is `phase` on the first frame. */
+  function loop(times = 1, phase = 0) {
+    return ((clock.at * times / clock.frames + phase) % 1 + 1) % 1;
+  }
+
+  /** A sine wave from -1 to 1 with `times` periods per loop. It is 0 on the first frame. */
+  function sway(times = 1) {
+    return Math.sin(2 * Math.PI * loop(times));
+  }
+
+  /** A shine that sweeps over a sprite once per loop, from the top left. */
+  function glint(spr, t = loop(), keep = C.ink) {
+    const at = Math.round(t * 2.2 * (spr.w + spr.h)) - 3;
+    return { w: spr.w, h: spr.h, data: spr.data.map((row, y) => row.map((c, x) => (
+      c && c !== keep && at > 0 && x + y >= at && x + y < at + 3 ? mix(c, '#ffffff', x + y === at + 1 ? 0.6 : 0.3) : c))) };
+  }
+
+  /** 1 while it is the turn of ingredient `i` to hop, and 0 otherwise. They go one after another. */
+  function hop(i) {
+    const turn = clock.at - 3 - i * 4;
+    return turn >= 0 && turn < 3 ? 1 : 0;
+  }
+
+  /** Paints the art `scale` times as big into the page, and lets the renderer ask for every other frame of the loop. */
+  function show(w, h, scale, paint, frames = 24, into = document.getElementById('art')) {
+    const big = canvas(w * scale, h * scale), out = big.getContext('2d');
+    out.imageSmoothingEnabled = false;
+    into.prepend(big);
+    global.FRAMES = frames;
+    global.renderFrame = (at) => {
+      clock.at = at;
+      clock.frames = frames;
+      const art = canvas(w, h);
+      paint(art.getContext('2d', { willReadFrequently: true }));
+      out.clearRect(0, 0, big.width, big.height);
+      out.drawImage(art, 0, 0, big.width, big.height);
+    };
+    global.renderFrame(0);
+    ready();
+  }
+
   /** Marks the page as finished once fonts are loaded (the renderer waits on this). */
   function ready() {
     document.fonts.ready.then(() => requestAnimationFrame(() => { document.body.dataset.ready = '1'; }));
@@ -891,6 +933,6 @@
   }
   global.PX = {
     C, DYES, P, S, rng, canvas, px, rect, scaled, shade, mix, reader, dither, vGradient, glow, sprite, bevel, mask, draw,
-    compose, outline, shaded, spriteCanvas, cloth, tapestry, card, cog, loom, shelf, floor, threads, frame, icon, ready, param,
+    compose, outline, shaded, spriteCanvas, cloth, grown, winding, tapestry, card, cog, loom, shelf, floor, threads, frame, icon, clock, loop, sway, glint, hop, show, ready, param,
   };
 })(window);

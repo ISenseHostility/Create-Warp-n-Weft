@@ -25,35 +25,36 @@
   </div>
 </div>
 <script>
-  const { C, P, S, canvas, px, rect, vGradient, glow, draw, cloth, frame, scaled, ready } = PX;
+  const { C, P, S, px, rect, vGradient, glow, draw, cloth, frame, DYES, clock, loop, sway, winding, show } = PX;
   const W = 200, H = 70, SCALE = 8;
 
-  const art = canvas(W, H);
-  const c = art.getContext('2d', { willReadFrequently: true });
-  vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
-  frame(c, W, H, 3, C.ink, null);
-  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
-  glow(c, 33, 39, 32, [C.w3, C.w4], (x, y) => y > 2 && y < H - 3 && x > 2);
-  glow(c, 167, 39, 34, [C.w3, C.w4, C.w5], (x, y) => y > 2 && y < H - 3 && x < W - 3);
+  show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
+    frame(c, W, H, 3, C.ink, null);
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
+    glow(c, 33, 39, 32, [C.w3, C.w4], (x, y) => y > 2 && y < H - 3 && x > 2);
+    glow(c, 167, 39, 34, [C.w3, C.w4, C.w5], (x, y) => y > 2 && y < H - 3 && x < W - 3);
 
-  // The whole chain: every row of holes is a card of its own.
-  const y0 = 14;
-  rect(c, 12, y0 - 1, 42, 50, C.ink);
-  P.heart.forEach((row, r) => {
-    const y = y0 + r * 3;
-    rect(c, 13, y, 40, 3, C.cream);
-    rect(c, 13, y + 2, 40, 1, C.creamDim);
-    row.forEach((hole, q) => { if (hole) px(c, 17 + q * 2, y + 1, C.woodDeep); });
-  });
-  draw(c, S.next(), 60, 34);
-  draw(c, S.spool('red'), 76, 22);
-  draw(c, S.spool('cream'), 76, 44);
-  draw(c, S.next(), 131, 34);
-  rect(c, 142, y0 - 1, 50, 50, C.ink);
-  cloth(c, 143, y0, 16, 16, 3, (q, r) => P.heart[r][q], () => 'red', () => 'cream');
-  frame(c, W, H, 3, C.ink, null);
-  document.getElementById('art').prepend(scaled(art, SCALE));
-  ready();
+    // The whole chain: every row of holes is a card of its own.
+    const y0 = 14, woven = clock.at < 4 ? 16 : Math.min(16, Math.floor((clock.at - 4) / 2.4)); // rows of cloth that are done
+    rect(c, 12, y0 - 1, 42, 50, C.ink);
+    P.heart.forEach((row, r) => {
+      const y = y0 + r * 3;
+      rect(c, 13, y, 40, 3, r === woven ? C.brassLight : C.cream); // the card that is being read
+      rect(c, 13, y + 2, 40, 1, C.creamDim);
+      row.forEach((hole, q) => { if (hole) px(c, 17 + q * 2, y + 1, C.woodDeep); });
+    });
+    const push = Math.round(sway(4));
+    draw(c, S.next(), 60 + push, 34);
+    draw(c, S.spool('red', woven < 16 ? winding() : 0), 76, 22);
+    draw(c, S.spool('cream', woven < 16 ? winding() : 0), 76, 44);
+    draw(c, S.next(), 131 + push, 34);
+    rect(c, 142, y0 - 1, 50, 50, C.ink);
+    // Where there is no cloth yet, you see the warp.
+    for (let q = 0; q < 16; q++) for (let x = 143 + q * 3; x < 145 + q * 3; x++) rect(c, x, y0, 1, 48, DYES.red[0]);
+    cloth(c, 143, y0, 16, woven, 3, (q, r) => P.heart[r][q], () => 'red', () => 'cream');
+    frame(c, W, H, 3, C.ink, null);
+  }, 48);
 </script>
 </body>
 </html>

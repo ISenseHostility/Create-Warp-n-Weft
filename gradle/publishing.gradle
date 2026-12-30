@@ -22,6 +22,8 @@ afterEvaluate {
         displayName = "$mod_version for ${loaders.collect { loaderNames[it] }.join('/')} $minecraft_version (LTS)"
         changelog = changesInThisVersion
         type = STABLE
+        // A second try could upload the same file twice.
+        maxRetries = 1
         modLoaders.addAll(loaders)
         dryRun = !token.present || providers.environmentVariable('PUBLISH_DRY_RUN').getOrElse('false') == 'true'
 

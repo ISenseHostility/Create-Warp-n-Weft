@@ -1,0 +1,47 @@
+// Adds the helper mod for run.sh to the game. Only used with "gradlew -I", so nothing in the build knows about it.
+def here = initscript.sourceFile.parentFile
+
+allprojects { project ->
+    if (project == project.rootProject)
+        return
+    def arguments = ['--width', '1280', '--height', '720', '--username', 'Weaver']
+
+    /** The code for this version, which can use everything the mod can. */
+    def addCode = { List<String> folders ->
+        def code = project.sourceSets.create('clienttest')
+        folders.each { code.java.srcDir new File(here, it) }
+        code.resources.srcDir new File(here, folders.last())
+        code.resources.exclude '**/*.java'
+        code.compileClasspath += project.sourceSets.main.output + project.sourceSets.main.compileClasspath
+        code.runtimeClasspath += project.sourceSets.main.output + project.sourceSets.main.runtimeClasspath
+        code
+    }
+
+    def addToForge = { String extension ->
+        def forge = project.extensions.getByName(extension)
+        def code = addCode(['all', 'create', project.name])
+        // This only works once build.gradle has chosen the version.
+        project.afterEvaluate { forge.addModdingDependenciesTo(code) }
+        forge.mods.configureEach { it.sourceSet(code) }
+        forge.runs.create('clientTest') {
+            it.client()
+            it.gameDirectory = project.file('build/client_test/run')
+            it.programArguments.addAll(arguments)
+        }
+    }
+    project.pluginManager.withPlugin('net.neoforged.moddev') { addToForge('neoForge') }
+    project.pluginManager.withPlugin('net.neoforged.moddev.legacyforge') { addToForge('legacyForge') }
+
+    def addToFabric = { String create ->
+        def code = addCode(['all', create, 'fabric'])
+        project.loom.mods.create('warpweft_client_test') { it.sourceSet(code) }
+        project.loom.runs.create('clientTest') {
+            it.client()
+            it.source(code)
+            it.runDir('build/client_test/run')
+            it.programArgs(arguments)
+        }
+    }
+    project.pluginManager.withPlugin('net.fabricmc.fabric-loom-remap') { addToFabric('create') }
+    project.pluginManager.withPlugin('net.fabricmc.fabric-loom') { addToFabric('create-fly') }
+}

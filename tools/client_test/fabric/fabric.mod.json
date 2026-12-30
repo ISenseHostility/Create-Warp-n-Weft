@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "warpweft_client_test",
+  "version": "1",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.warpweft.clienttest.FabricEntry"]
+  },
+  "depends": {
+    "warpweft": "*"
+  }
+}

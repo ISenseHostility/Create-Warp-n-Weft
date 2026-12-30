@@ -2,6 +2,13 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 0.2.0
+
+- The server and all players have to update together. Your looms, cards and cloths stay as they are.
+- Fixed the Power Loom not having room for more than 9 colors of thread. It now has 16 slots, so every warp thread can really have its own color.
+- Fixed one color of thread filling the whole loom, so that the other colors didn't fit anymore. Hoppers, funnels and belts now fill one slot with each color. You can still fill more by hand.
+- Added a way to copy punch cards: hold a chain in your main hand and the one you want to copy in your offhand, right-click, and press "Copy offhand".
+
 ## 0.1.0
 
 - The first version, for Minecraft 1.20.1 (Forge, NeoForge and Fabric), 1.21.1 (NeoForge), and 26.1.2, 26.2 and 26.3 (Fabric, with Create Fly).

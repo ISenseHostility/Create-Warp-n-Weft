@@ -32,12 +32,12 @@
 <a name="features"></a>
 <img src="branding/headers/features.gif" alt="Features" width="100%">
 
-- **🃏 Draw your own patterns:** every punch card is one row of 16 stitches. Up to 16 cards make a chain, and shorter chains repeat.
+- **🃏 Draw your own patterns:** every punch card is one row of 16 stitches. Up to 16 cards make a chain, and shorter chains repeat. You can copy a chain onto another one.
 - **🧵 Sixteen colors of thread:** give each of the 16 warp threads its own color, and change the shuttle's color between rows.
 - **⚙️ Runs on rotation:** one turn of the shaft weaves one row. You can see it happen: the threads go up, the shuttle flies through, and the cloth grows.
 - **🖼️ Cloth for every surface:** hang it on walls, floors and ceilings. Cloths next to each other join up, so you can make pictures as big as you like.
 - **🌈 No cards, no problem:** without a Jacquard Head, the loom weaves stripes in the colors of the warp.
-- **📦 Made for factories:** funnels, hoppers and belts bring in thread and take out cloth. Equal cloths stack.
+- **📦 Made for factories:** funnels, hoppers and belts bring in thread and take out cloth. The loom has a slot for every color, and equal cloths stack.
 - **🥽 At home in Create:** goggle readouts, stress, wrenches and Create's own item tooltips.
 
 <a name="how-it-works"></a>
@@ -69,6 +69,8 @@ A cloth uses two spools of thread: one for the warp and one for the shuttle.
 The threads that run from top to bottom are the **warp**, and the thread that the shuttle carries from side to side is the **weft**. Where a card has a **hole**, the warp thread goes up and you see the warp's color. Where it has **no hole**, you see the shuttle's color.
 
 Click or drag to punch holes, and do it again to close them. The buttons add and remove cards, and can invert, mirror or clear the whole picture. The card at the bottom is woven first.
+
+**To copy a chain,** hold it in your offhand and another chain in your main hand. Right-click, and press **Copy offhand**.
 
 <div align="center">
 <img src="branding/in-game/card-screen.png" alt="The screen where you punch the cards, with a heart" width="560">
@@ -126,6 +128,9 @@ It needs thread for all 16 warp threads and for the shuttle, in the colors you p
 **How do I use more than two colors?**<br>
 Give the warp threads different colors for changes from left to right, and change the shuttle while the loom is weaving for changes from bottom to top. A new shuttle color starts with the next row. A new warp color starts with the next cloth, because those threads are already on the loom.
 
+**How much thread fits in the loom?**<br>
+It has 16 slots. Funnels, hoppers and belts fill one of them with each color, so there is always room for the others. You can fill more of them by hand.
+
 **Can I make bigger pictures?**<br>
 Yes. Weave one cloth for each piece, and hang them next to each other. There are no borders, so you won't see where one ends and the next begins.
 
@@ -145,6 +150,8 @@ You need Java 25 to run Gradle, and Java 17 and 21 for the older versions of Min
 | `./gradlew build` | Makes all six jars, in `versions/<version>/build/libs` |
 | `./gradlew :neoforge-1.21.1:runClient` | Starts the game with Create and this mod |
 | `./gradlew :neoforge-1.21.1:runGameTests` | Runs the in-game tests |
+| `python3 tools/test_jars.py --accept-eula` | Tests the finished jars on real servers, with a world from the last release |
+| `tools/client_test/run.sh neoforge-1.21.1` | Plays the game without a screen: it uses everything and takes screenshots |
 | `python3 tools/make_resources.py` | Makes the models, textures and recipes again after changing the script |
 
 Replace `neoforge-1.21.1` with the name of any other folder in [`versions/`](versions).

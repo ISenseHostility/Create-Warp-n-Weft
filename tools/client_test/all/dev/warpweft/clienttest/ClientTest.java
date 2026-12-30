@@ -455,6 +455,8 @@ public final class ClientTest {
 			Minecraft.getInstance().player.onUpdateAbilities();
 			return null;
 		});
+		// An animal in front of the camera would hide what the picture is about.
+		command("kill @e[type=!minecraft:player]");
 		command("tp @a " + (near.getX() + x) + " " + (near.getY() + y) + " " + (near.getZ() + z) + " " + yaw + " " + pitch);
 		pause(2500);
 	}

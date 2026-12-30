@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
 import javax.imageio.ImageIO;
 
@@ -230,6 +232,27 @@ public final class ClientTest {
 		pressButton("warpweft.cards.clear");
 		pressButton("gui.done");
 		waitForCards(new CardChain(Collections.nCopies(5, 0)), "clear fills all holes");
+
+		openCards();
+		check(!hasButton("warpweft.cards.copy"), "there is nothing to copy with an empty offhand");
+		close();
+		onServer(level -> {
+			player(level).setItemInHand(InteractionHand.OFF_HAND, cards(new CardChain(LETTER_F)));
+			return null;
+		});
+		waitUntil("cards in the offhand", () -> !Minecraft.getInstance().player.getOffhandItem()
+			.isEmpty());
+		openCards();
+		pressButton("warpweft.cards.copy");
+		picture("card-screen-copy");
+		pressButton("gui.done");
+		waitForCards(new CardChain(LETTER_F), "the cards in the offhand can be copied");
+		check(onServer(level -> ItemData.getCards(player(level).getOffhandItem())
+			.equals(new CardChain(LETTER_F))), "the cards in the offhand stay the same");
+		onServer(level -> {
+			player(level).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+			return null;
+		});
 	}
 
 	private static void testLoomScreen() {
@@ -282,6 +305,22 @@ public final class ClientTest {
 			return null;
 		});
 		picture("loom-screen");
+		// Every color gets a slot, and the last one is where it looks to be.
+		onServer(level -> {
+			for (DyeColor color : DyeColor.values())
+				if (loom(level, IDLE_LOOM).countThread(color) == 0)
+					loom(level, IDLE_LOOM).storage.insertThread(spools(color, 1));
+			return null;
+		});
+		waitUntil("all colors in the screen", () -> IntStream.range(0, LoomStorage.THREAD_SLOTS)
+			.allMatch(slot -> Minecraft.getInstance().player.containerMenu.getSlot(slot)
+				.hasItem()));
+		report(true, "a loom has room for thread in all 16 colors");
+		picture("loom-screen-colors");
+		click(left + 134 + 3 * 18 + 8, top + 30 + 3 * 18 + 8);
+		check(onClient(() -> !Minecraft.getInstance().player.containerMenu.getCarried()
+			.isEmpty()), "the last slot can be clicked");
+		click(left + 134 + 3 * 18 + 8, top + 30 + 3 * 18 + 8);
 		close();
 
 		// The one that is busy
@@ -467,18 +506,25 @@ public final class ClientTest {
 		});
 	}
 
-	private static void pressButton(String key) {
+	private static Optional<Button> findButton(String key) {
 		String text = Component.translatable(key)
 			.getString();
-		Button button = onClient(() -> Game.screen()
+		return onClient(() -> Game.screen()
 			.children()
 			.stream()
 			.filter(child -> child instanceof Button found && found.getMessage()
 				.getString()
 				.equals(text))
 			.map(Button.class::cast)
-			.findFirst()
-			.orElseThrow(() -> new IllegalStateException("There is no button " + text)));
+			.findFirst());
+	}
+
+	private static boolean hasButton(String key) {
+		return findButton(key).isPresent();
+	}
+
+	private static void pressButton(String key) {
+		Button button = findButton(key).orElseThrow(() -> new IllegalStateException("There is no button " + key));
 		click(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0);
 	}
 

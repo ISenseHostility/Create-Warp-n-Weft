@@ -1,9 +1,11 @@
 package dev.warpweft.client;
 
+import dev.warpweft.card.CardEditor;
 import dev.warpweft.card.PunchedCards;
 import dev.warpweft.client.gui.CardPanel;
 import dev.warpweft.version.Screens;
 import dev.warpweft.weave.CardChain;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,7 +24,7 @@ public class CardChainScreen extends Screen {
 		super(Component.translatable("item.warpweft.card_chain"));
 		this.hand = hand;
 		original = cards;
-		panel = new CardPanel(cards);
+		panel = new CardPanel(cards, CardEditor.inOtherHand(Minecraft.getInstance().player, hand));
 	}
 
 	@Override

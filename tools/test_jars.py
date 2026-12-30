@@ -305,8 +305,10 @@ def find_jar(root, combination):
 
 class Server:
 
-    def __init__(self, combination, step):
+    def __init__(self, combination, step, update=None):
+        """The update is the old and the new version of the mod, if this is the first start with the new one."""
         self.combination = combination
+        self.update = update
         self.log = combination.home / f"{step}.log"
         self.lines = []
         self.process = subprocess.Popen(combination.command, cwd=combination.home, stdin=subprocess.PIPE,
@@ -382,6 +384,13 @@ class Server:
             time.sleep(0.25)
         raise Failure(f"Waited too long until {what}")
 
+    def is_update_notice(self, entry):
+        """Forge and NeoForge say this about every mod that was updated since the world was last open."""
+        old, new = self.update
+        return re.fullmatch(r"\[[^\n]*The following mods have version differences that were not resolved:\n"
+                            rf"warpweft \(version {re.escape(old)} -> {re.escape(new)}\)\n"
+                            r"Things may not work well\.\s*", entry) is not None
+
     def check_log(self):
         """Fails if there is an error or a warning about this mod, also in the lines that belong to it."""
         entries = []
@@ -391,6 +400,8 @@ class Server:
             else:
                 entries[-1] += "\n" + line
         for entry in entries:
+            if self.update and self.is_update_notice(entry):
+                continue
             if re.match(r"\[[^\n]*(WARN|ERROR|FATAL)\]", entry) and re.search(r"warp ?weft|warp & weft|warp-and-weft",
                                                                              entry, re.IGNORECASE):
                 raise Failure(f"The log of the server has a problem:\n{entry[:3000]}")
@@ -545,6 +556,20 @@ def weaving(server):
     without_cards.check_cloth(1, [FULL_ROW] * 16, "white", "black")
 
 
+def weaving_all_colors(server):
+    """Every warp thread has its own color, and a hopper brings all of them out of a chest."""
+    mill = Mill(server, 38)
+    item = server.combination.item
+    spools = [item(f"warpweft:{color}_thread_spool", 2 if color == "black" else 1) for color in COLORS]
+    server.set_block("38 -57 3", f"minecraft:chest{{{server.combination.inventory(*spools)}}}")
+    server.set_block(mill.loom, f'warpweft:power_loom[facing=south]{{Setup:{{warp:{threads(COLORS)}L,shuttle:"black"}}}}')
+    server.set_block(mill.hopper, "minecraft:hopper[facing=south]")
+    mill.start(256)
+    _, _, data = mill.cloths(1)
+    check_equals(data["weave"], {"rows": [FULL_ROW] * 16, "warp": threads(COLORS), "weft": solid("black")},
+                 "cloth in all colors")
+
+
 HALFWAY = 34
 
 
@@ -576,9 +601,11 @@ def test(combination, last_release):
     with Server(combination, "1-last-release") as server:
         world = old_world(server)
     combination.use_jar(jar)
-    with Server(combination, "2-new-jar") as server:
+    update = [read_properties(root / "gradle.properties")["mod_version"] for root in (last_release, ROOT)]
+    with Server(combination, "2-new-jar", update) as server:
         check_old_world(server, world)
         weaving(server)
+        weaving_all_colors(server)
         half = start_half_a_cloth(server)
     with Server(combination, "3-restarted") as server:
         finish_half_a_cloth(server, half)

@@ -2,6 +2,8 @@ package dev.warpweft.gametest;
 
 import com.zurrtum.create.AllBlocks;
 import com.zurrtum.create.AllItems;
+import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
+import com.zurrtum.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.zurrtum.create.content.kinetics.motor.CreativeMotorBlock;
 import com.zurrtum.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.zurrtum.create.content.logistics.funnel.FunnelBlock;
@@ -35,6 +37,16 @@ final class Machines {
 			room.helper()
 				.absolutePos(pos),
 			stack, false);
+	}
+
+	/** What a belt does with an item at its end. Returns what didn't fit. */
+	static ItemStack putInFromBelt(TestRoom room, BlockPos pos, ItemStack stack, Direction movement) {
+		return BlockEntityBehaviour.get(room.helper()
+			.getLevel(),
+			room.helper()
+				.absolutePos(pos),
+			DirectBeltInputBehaviour.TYPE)
+			.handleInsertion(stack, movement, false);
 	}
 
 	static ItemStack wrench() {

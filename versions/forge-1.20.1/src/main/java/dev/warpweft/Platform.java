@@ -13,7 +13,8 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** What this loader does in its own way. */
 public final class Platform {
 
-	private static final String VERSION = "1";
+	/** Has to change when an older game can't play on a newer server, or the other way around. */
+	private static final String VERSION = "2";
 	public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(WarpWeft.id("main"), () -> VERSION,
 		VERSION::equals, VERSION::equals);
 

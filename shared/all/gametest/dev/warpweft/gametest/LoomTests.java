@@ -13,6 +13,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 
 import dev.warpweft.ModContent;
+import dev.warpweft.card.CardEditor;
 import dev.warpweft.card.PunchedCards;
 import dev.warpweft.cloth.ClothPlacement;
 import dev.warpweft.cloth.WovenClothBlockEntity;
@@ -24,6 +25,7 @@ import dev.warpweft.loom.LoomStorage;
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
 import dev.warpweft.loom.ThreadSpoolItem;
+import dev.warpweft.save.SaveReader;
 import dev.warpweft.version.ItemData;
 import dev.warpweft.weave.CardChain;
 import dev.warpweft.weave.Weave;
@@ -120,6 +122,23 @@ public final class LoomTests {
 		});
 	}
 
+	@RoomTest(maxTicks = 200)
+	public static void everyWarpThreadCanHaveItsOwnColor(TestRoom room) {
+		Loom loom = build(room, 256, Patterns.LETTER_F);
+		for (DyeColor color : DyeColor.values()) {
+			loom.setWarp(color.getId(), color);
+			load(loom, color, 1);
+		}
+		// One spool is a length short, because the black thread is also in the warp.
+		load(loom, DyeColor.BLACK, 1);
+		room.succeedWhen(() -> {
+			Weave cloth = finishedCloth(loom);
+			for (DyeColor color : DyeColor.values())
+				checkEquals(Weave.color(cloth.warp(), color.getId()), color, "warp thread " + color.getId());
+			checkEquals(cloth.rows(), Patterns.LETTER_F.cards(), "rows");
+		});
+	}
+
 	@RoomTest(maxTicks = 260)
 	public static void waitsForThreadAndGoesOn(TestRoom room) {
 		Loom loom = build(room, 256, Patterns.HEART);
@@ -187,7 +206,54 @@ public final class LoomTests {
 		});
 	}
 
+	@RoomTest
+	public static void loomsFromTheFirstVersionKeepWhatIsInside(TestRoom room) {
+		// 0.1.0 had 9 slots for thread, and the cloth came right after them.
+		List<ItemStack> saved = new ArrayList<>();
+		for (int slot = 0; slot < 9; slot++)
+			saved.add(spools(DyeColor.byId(slot), slot + 1));
+		Weave weave = new Weave(Patterns.HEART.cards(), Weave.solid(DyeColor.RED), Weave.solid(DyeColor.PINK));
+		saved.add(ItemData.cloth(weave));
+		Loom loom = build(room, 0, null);
+		loom.load(new SaveReader() {
+			@Override
+			@SuppressWarnings("unchecked")
+			public <T> T get(String name, Codec<T> codec, T fallback) {
+				return name.equals("Items") ? (T) saved : fallback;
+			}
+		});
+		for (int slot = 0; slot < 9; slot++)
+			checkEquals(loom.countThread(DyeColor.byId(slot)), (slot + 1) * Loom.LENGTHS_PER_SPOOL, "thread " + slot);
+		checkEquals(finishedCloth(loom), weave, "cloth in the output");
+		room.succeed();
+	}
+
 	// Moving items in and out
+
+	@RoomTest
+	public static void oneColorLeavesRoomForTheOthers(TestRoom room) {
+		Loom loom = build(room, 0, null);
+		BlockPos behind = LOOM.north();
+		Machines.placeFunnel(room, behind, Direction.NORTH, false);
+		room.after(2, () -> {
+			for (int i = 0; i < LoomStorage.THREAD_SLOTS; i++)
+				Machines.putInFunnel(room, behind, spools(DyeColor.WHITE, 64));
+			checkEquals(loom.countThread(DyeColor.WHITE), 64 * Loom.LENGTHS_PER_SPOOL, "white thread from the funnel");
+			for (DyeColor color : DyeColor.values())
+				if (color != DyeColor.WHITE)
+					check(Machines.putInFunnel(room, behind, spools(color, 1))
+						.isEmpty(), "There is no room for " + color.getName() + " thread");
+
+			// The same for a belt, with an empty loom
+			loom.storage.clearContent();
+			for (int i = 0; i < 2; i++)
+				Machines.putInFromBelt(room, LOOM, spools(DyeColor.WHITE, 64), Direction.SOUTH);
+			checkEquals(loom.countThread(DyeColor.WHITE), 64 * Loom.LENGTHS_PER_SPOOL, "white thread from the belt");
+			check(Machines.putInFromBelt(room, LOOM, spools(DyeColor.BLACK, 1), Direction.SOUTH)
+				.isEmpty(), "There is no room for black thread from the belt");
+			room.succeed();
+		});
+	}
 
 	@RoomTest(maxTicks = 200)
 	public static void hoppersBringThreadAndTakeCloth(TestRoom room) {
@@ -288,6 +354,18 @@ public final class LoomTests {
 				.result()
 				.isEmpty(), "These cards should be refused: " + wrong);
 		}
+		room.succeed();
+	}
+
+	@RoomTest
+	public static void cardsInTheOtherHandCanBeCopied(TestRoom room) {
+		Player player = room.makePlayer(0, new ItemStack(ModContent.CARD_CHAIN.get()));
+		checkEquals(CardEditor.inOtherHand(player, InteractionHand.MAIN_HAND), null, "cards in an empty hand");
+		player.setItemInHand(InteractionHand.OFF_HAND, cards(Patterns.LETTER_F));
+		checkEquals(CardEditor.inOtherHand(player, InteractionHand.MAIN_HAND), Patterns.LETTER_F, "cards to copy");
+		checkEquals(CardEditor.inOtherHand(player, InteractionHand.OFF_HAND), CardChain.BLANK, "cards in the main hand");
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.PAPER));
+		checkEquals(CardEditor.inOtherHand(player, InteractionHand.MAIN_HAND), null, "cards on paper");
 		room.succeed();
 	}
 

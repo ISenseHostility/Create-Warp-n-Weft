@@ -1,5 +1,6 @@
 package dev.warpweft.client.gui;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -29,6 +30,8 @@ public class CardPanel {
 	/** A normal button of the game, next to the cards. */
 	public record Button(Component text, int x, int y, int width, int height, Runnable action) {}
 
+	/** What the player has in the other hand, or null if those aren't cards. */
+	private final CardChain others;
 	private CardChain cards;
 	private int left;
 	private int top;
@@ -39,8 +42,9 @@ public class CardPanel {
 	private double lastX;
 	private double lastY;
 
-	public CardPanel(CardChain cards) {
+	public CardPanel(CardChain cards, CardChain others) {
 		this.cards = cards;
+		this.others = others;
 	}
 
 	public CardChain getCards() {
@@ -54,12 +58,16 @@ public class CardPanel {
 
 	public List<Button> getButtons(Component doneText, Runnable done) {
 		int y = top + GRID_Y - 1;
-		return List.of(button("more", y, cards -> cards.resized(Math.min(CardChain.MAX_CARDS, cards.size() + 1))),
+		List<Button> buttons = new ArrayList<>(List.of(
+			button("more", y, cards -> cards.resized(Math.min(CardChain.MAX_CARDS, cards.size() + 1))),
 			button("fewer", y + 22, cards -> cards.resized(Math.max(1, cards.size() - 1))),
 			button("invert", y + 52, cards -> changeAll(cards, card -> ~card & CardChain.FULL_ROW)),
 			button("mirror", y + 74, cards -> changeAll(cards, card -> Integer.reverse(card) >>> 16)),
 			button("clear", y + 96, cards -> changeAll(cards, card -> 0)),
-			new Button(doneText, left + BUTTON_X, y + GRID_SIZE - BUTTON_HEIGHT + 2, BUTTON_WIDTH, BUTTON_HEIGHT, done));
+			new Button(doneText, left + BUTTON_X, y + GRID_SIZE - BUTTON_HEIGHT + 2, BUTTON_WIDTH, BUTTON_HEIGHT, done)));
+		if (others != null)
+			buttons.add(button("copy", y + 118, cards -> others));
+		return buttons;
 	}
 
 	private Button button(String name, int y, UnaryOperator<CardChain> change) {

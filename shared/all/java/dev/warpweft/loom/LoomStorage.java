@@ -10,6 +10,7 @@ import dev.warpweft.version.ItemData;
 import net.minecraft.core.Direction;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -18,9 +19,12 @@ import net.minecraft.world.item.ItemStack;
  */
 public class LoomStorage extends SimpleContainer implements WorldlyContainer {
 
-	public static final int THREAD_SLOTS = 9;
+	/** One for every color, because each warp thread can have its own. */
+	public static final int THREAD_SLOTS = 16;
 	/** The slot after the thread. */
 	public static final int OUTPUT = THREAD_SLOTS;
+	/** Version 0.1.0 had 9 slots for thread and then the output. */
+	private static final int OLD_OUTPUT = 9;
 	private static final int[] ALL_SLOTS = IntStream.rangeClosed(0, OUTPUT)
 		.toArray();
 
@@ -43,8 +47,11 @@ public class LoomStorage extends SimpleContainer implements WorldlyContainer {
 
 	/** Puts as many of these spools in the loom as possible, and removes them from the stack. */
 	public void insertThread(ItemStack stack) {
-		for (int slot = 0; slot < THREAD_SLOTS && !stack.isEmpty(); slot++)
-			insert(slot, stack);
+		// The slots that already have this color come first, to keep room for the others.
+		for (boolean isEmpty : new boolean[] { false, true })
+			for (int slot = 0; slot < THREAD_SLOTS && !stack.isEmpty(); slot++)
+				if (getItem(slot).isEmpty() == isEmpty)
+					insert(slot, stack);
 	}
 
 	/** Returns whether the cloth fits. */
@@ -75,9 +82,17 @@ public class LoomStorage extends SimpleContainer implements WorldlyContainer {
 		return ALL_SLOTS;
 	}
 
+	/** Machines only fill one slot with each color. Otherwise a lot of one color could leave no room for the others. */
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-		return canPlaceItem(slot, stack);
+		return canPlaceItem(slot, stack) && (!getItem(slot).isEmpty() || !hasThread(ThreadSpoolItem.colorOf(stack)));
+	}
+
+	private boolean hasThread(DyeColor color) {
+		for (int slot = 0; slot < THREAD_SLOTS; slot++)
+			if (ThreadSpoolItem.colorOf(getItem(slot)) == color)
+				return true;
+		return false;
 	}
 
 	@Override
@@ -95,8 +110,10 @@ public class LoomStorage extends SimpleContainer implements WorldlyContainer {
 
 	void loadItems(List<ItemStack> items) {
 		isLoading = true;
-		for (int slot : ALL_SLOTS)
-			setItem(slot, slot < items.size() ? items.get(slot) : ItemStack.EMPTY);
+		clearContent();
+		boolean isOld = items.size() == OLD_OUTPUT + 1;
+		for (int slot = 0; slot < Math.min(items.size(), ALL_SLOTS.length); slot++)
+			setItem(isOld && slot == OLD_OUTPUT ? OUTPUT : slot, items.get(slot));
 		isLoading = false;
 	}
 }

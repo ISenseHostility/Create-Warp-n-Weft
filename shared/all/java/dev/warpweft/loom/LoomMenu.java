@@ -18,11 +18,12 @@ public class LoomMenu extends AbstractContainerMenu {
 	public static final int BUTTON_SHUTTLE = 16;
 	public static final int BUTTON_WHOLE_WARP = 17;
 
-	private static final int THREAD_X = 136;
+	private static final int THREAD_X = 134;
 	private static final int THREAD_Y = 30;
-	private static final int OUTPUT_X = 154;
-	private static final int OUTPUT_Y = 104;
-	private static final int INVENTORY_X = 20;
+	private static final int THREAD_COLUMNS = 4;
+	private static final int OUTPUT_X = 161;
+	private static final int OUTPUT_Y = 108;
+	private static final int INVENTORY_X = 27;
 	private static final int INVENTORY_Y = 146;
 	private static final int SLOT_SIZE = 18;
 	private static final int FIRST_PLAYER_SLOT = LoomStorage.OUTPUT + 1;
@@ -41,7 +42,8 @@ public class LoomMenu extends AbstractContainerMenu {
 		this.block = block;
 		LoomStorage storage = block == null ? new LoomStorage(() -> {}) : block.loom.storage;
 		for (int i = 0; i < LoomStorage.THREAD_SLOTS; i++)
-			addSlot(new LoomSlot(storage, i, THREAD_X + i % 3 * SLOT_SIZE, THREAD_Y + i / 3 * SLOT_SIZE));
+			addSlot(new LoomSlot(storage, i, THREAD_X + i % THREAD_COLUMNS * SLOT_SIZE,
+				THREAD_Y + i / THREAD_COLUMNS * SLOT_SIZE));
 		addSlot(new LoomSlot(storage, LoomStorage.OUTPUT, OUTPUT_X, OUTPUT_Y));
 
 		for (int i = 0; i < 27; i++)

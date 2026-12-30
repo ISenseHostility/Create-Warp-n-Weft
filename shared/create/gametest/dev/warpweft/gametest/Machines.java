@@ -2,9 +2,11 @@ package dev.warpweft.gametest;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.simibubi.create.content.logistics.funnel.FunnelBlock;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,6 +37,16 @@ final class Machines {
 			room.helper()
 				.absolutePos(pos),
 			stack, false);
+	}
+
+	/** What a belt does with an item at its end. Returns what didn't fit. */
+	static ItemStack putInFromBelt(TestRoom room, BlockPos pos, ItemStack stack, Direction movement) {
+		return BlockEntityBehaviour.get(room.helper()
+			.getLevel(),
+			room.helper()
+				.absolutePos(pos),
+			DirectBeltInputBehaviour.TYPE)
+			.handleInsertion(stack, movement, false);
 	}
 
 	static ItemStack wrench() {

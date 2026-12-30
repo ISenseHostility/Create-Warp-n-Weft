@@ -41,7 +41,8 @@ public class WarpWeft {
 	}
 
 	private void registerMessages(RegisterPayloadHandlersEvent event) {
-		event.registrar("1")
+		// This has to change when an older game can't play on a newer server, or the other way around.
+		event.registrar("2")
 			.playToServer(PunchedCardsPayload.TYPE, PunchedCardsPayload.CODEC, (message, context) -> message.cards()
 				.apply(context.player()));
 	}

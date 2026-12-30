@@ -105,4 +105,24 @@ public class RegisteredTests {
 	public void everythingHasARecipeAndDropsItself(GameTestHelper helper) {
 		LoomTests.everythingHasARecipeAndDropsItself(new TestRoom(helper));
 	}
+
+	@GameTest(structure = ROOM, maxTicks = 200)
+	public void everyWarpThreadCanHaveItsOwnColor(GameTestHelper helper) {
+		LoomTests.everyWarpThreadCanHaveItsOwnColor(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void loomsFromTheFirstVersionKeepWhatIsInside(GameTestHelper helper) {
+		LoomTests.loomsFromTheFirstVersionKeepWhatIsInside(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void oneColorLeavesRoomForTheOthers(GameTestHelper helper) {
+		LoomTests.oneColorLeavesRoomForTheOthers(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void cardsInTheOtherHandCanBeCopied(GameTestHelper helper) {
+		LoomTests.cardsInTheOtherHandCanBeCopied(new TestRoom(helper));
+	}
 }

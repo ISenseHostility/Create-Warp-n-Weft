@@ -21,7 +21,7 @@ import net.minecraft.world.item.DyeColor;
  */
 public class LoomPanel {
 
-	public static final int WIDTH = 202;
+	public static final int WIDTH = 214;
 	public static final int HEIGHT = 230;
 
 	private static final int MARGIN = 9;

@@ -2,13 +2,18 @@ package dev.warpweft.cloth;
 
 import java.util.List;
 
+import com.zurrtum.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.zurrtum.create.content.equipment.wrench.IWrenchable;
+import com.zurrtum.create.content.schematics.requirement.ItemRequirement;
+import com.zurrtum.create.content.schematics.requirement.ItemRequirement.ItemUseType;
+import com.zurrtum.create.content.schematics.requirement.ItemRequirement.StrictNbtStackRequirement;
 import com.zurrtum.create.foundation.block.IBE;
 
 import dev.warpweft.ModContent;
 import dev.warpweft.version.ItemData;
 import dev.warpweft.version.VersionDifferences;
 import dev.warpweft.version.VersionedBlock;
+import dev.warpweft.weave.Weave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -28,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -39,7 +45,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Cloth on a wall, floor or ceiling. Put more of them next to each other for a larger picture. */
-public class WovenClothBlock extends VersionedBlock implements IBE<WovenClothBlockEntity>, IWrenchable {
+public class WovenClothBlock extends VersionedBlock implements IBE<WovenClothBlockEntity>, IWrenchable,
+	SpecialBlockItemRequirement {
 
 	public WovenClothBlock(Properties properties) {
 		super(properties);
@@ -73,7 +80,16 @@ public class WovenClothBlock extends VersionedBlock implements IBE<WovenClothBlo
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
-		withBlockEntityDo(level, pos, cloth -> cloth.setWeave(ItemData.getWeave(stack)));
+		// Create can also build a schematic without an item. The pattern then comes from the schematic.
+		if (stack != null && stack.is(asItem()))
+			withBlockEntityDo(level, pos, cloth -> cloth.setWeave(ItemData.getWeave(stack)));
+	}
+
+	/** A Schematicannon only uses cloth with the same picture, and not just any cloth. */
+	@Override
+	public ItemRequirement getRequiredItems(BlockState state, BlockEntity blockEntity) {
+		Weave weave = blockEntity instanceof WovenClothBlockEntity cloth ? cloth.getWeave() : Weave.PLAIN;
+		return new ItemRequirement(new StrictNbtStackRequirement(ItemData.cloth(weave), ItemUseType.CONSUME));
 	}
 
 	@Override

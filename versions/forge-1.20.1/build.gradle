@@ -50,6 +50,14 @@ legacyForge {
     }
 }
 
+mixin {
+    config 'warpweft.mixins.json'
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes 'MixinConfigs': 'warpweft.mixins.json'
+}
+
 dependencies {
     modImplementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
     modImplementation "net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"

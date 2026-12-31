@@ -1,16 +1,19 @@
 package dev.warpweft.version;
 
+import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 
 import dev.warpweft.save.SaveReader;
 import dev.warpweft.save.SaveWriter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Like {@link VersionedBlockEntity}, for blocks with a shaft. */
-public abstract class VersionedKineticBlockEntity extends KineticBlockEntity {
+public abstract class VersionedKineticBlockEntity extends KineticBlockEntity implements ClipboardCloneable {
 
 	protected VersionedKineticBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -19,6 +22,17 @@ public abstract class VersionedKineticBlockEntity extends KineticBlockEntity {
 	protected abstract void save(SaveWriter writer);
 
 	protected abstract void load(SaveReader reader);
+
+	/** What a player chose. Schematics and clipboards copy this, so it can't be anything that is worth items. */
+	protected abstract void saveSettings(SaveWriter writer);
+
+	/**
+	 * Takes over what is on a clipboard.
+	 *
+	 * @param simulate if this should only find out whether that is possible
+	 * @return whether there is something on it for this block
+	 */
+	protected abstract boolean loadSettings(SaveReader reader, boolean simulate);
 
 	@Override
 	protected void write(CompoundTag tag, boolean clientPacket) {
@@ -30,5 +44,23 @@ public abstract class VersionedKineticBlockEntity extends KineticBlockEntity {
 	protected void read(CompoundTag tag, boolean clientPacket) {
 		super.read(tag, clientPacket);
 		load(new TagSave(tag));
+	}
+
+	/** For schematics. */
+	@Override
+	public void writeSafe(CompoundTag tag) {
+		super.writeSafe(tag);
+		saveSettings(new TagSave(tag));
+	}
+
+	@Override
+	public boolean writeToClipboard(CompoundTag tag, Direction side) {
+		saveSettings(new TagSave(tag));
+		return true;
+	}
+
+	@Override
+	public boolean readFromClipboard(CompoundTag tag, Player player, Direction side, boolean simulate) {
+		return loadSettings(new TagSave(tag), simulate);
 	}
 }

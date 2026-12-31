@@ -5,16 +5,19 @@ Run "gradlew build" first. This downloads each server with the newest Create tha
 through its console what looms, cards and cloths do:
 
   1. With the last release, it builds a small mill and stops halfway through a cloth.
-  2. With the new jar, everything in that world has to be the same. New looms weave with and without cards.
+  2. With the new jar, everything in that world has to be the same. New looms weave with and without cards,
+     and a Schematicannon builds cloth and a loom.
   3. After a restart, a half-finished cloth goes on.
 
 The servers and their logs are in build/test_jars. Needs Java 17, 21 and 25, and only what comes with Python.
 """
 import argparse
+import gzip
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -176,6 +179,33 @@ def parse_snbt(text):
         return plain(token)
 
     return value()
+
+
+class Long(int):
+    """A number that is saved with 64 bits. Other numbers have 32."""
+
+
+def nbt_file(content):
+    """What Create reads as a schematic."""
+    def text(value):
+        return struct.pack(">H", len(value.encode())) + value.encode()
+
+    def tag(value):
+        """Returns the number of its type, and the value itself."""
+        if isinstance(value, Long):
+            return 4, struct.pack(">q", value)
+        if isinstance(value, int):
+            return 3, struct.pack(">i", value)
+        if isinstance(value, str):
+            return 8, text(value)
+        if isinstance(value, dict):
+            parts = [(text(name), *tag(part)) for name, part in value.items()]
+            return 10, b"".join(bytes([kind]) + name + part for name, kind, part in parts) + b"\0"
+        parts = [tag(part) for part in value]
+        return 9, bytes([parts[0][0] if parts else 0]) + struct.pack(">i", len(parts)) + b"".join(part for _, part in parts)
+
+    kind, body = tag(content)
+    return gzip.compress(bytes([kind]) + text("") + body)
 
 
 # -------------------------------------------------------------------------------------------------------------- Versions
@@ -570,6 +600,80 @@ def weaving_all_colors(server):
                  "cloth in all colors")
 
 
+def schematicannon(server):
+    """A cannon builds a cloth and a loom. It has to use the cloth with the right picture, and not the first one."""
+    combination = server.combination
+    item = combination.item
+    cannon, chest, anchor = "43 -60 20", "42 -60 20", (42, -60, 25)
+    warp, weft = threads(COLORS), solid("cyan")
+    picture = {"rows": LETTER_F, "warp": warp, "weft": weft}
+    is_fly = combination.loader == "fabric" and not combination.is_old
+    running = 'State:"running"' if is_fly else 'State:"RUNNING"'
+    colors = {"warp": solid("lime"), "shuttle": "pink"}
+
+    def block(pos, state, **data):
+        return {"pos": pos, "state": state, **({"nbt": data} if data else {})}
+
+    folder = combination.home / "schematics/uploaded/tester"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "mill.nbt").write_bytes(nbt_file({
+        # From 1.20.1. The game or Create updates it if blocks are written differently now.
+        "DataVersion": 3465,
+        "size": [3, 1, 2],
+        "palette": [{"Name": "minecraft:stone"},
+                    {"Name": "warpweft:woven_cloth", "Properties": {"face": "wall", "facing": "south"}},
+                    {"Name": "warpweft:power_loom", "Properties": {"facing": "south"}}],
+        "blocks": [block([0, 0, 0], 0),
+                   block([0, 0, 1], 1, id="warpweft:woven_cloth",
+                         Weave={"rows": LETTER_F, "warp": Long(warp), "weft": Long(weft)}),
+                   # The thread that was in it doesn't come with the schematic.
+                   block([2, 0, 0], 2, id="warpweft:power_loom", StartedSpools=[9] * 16,
+                         Setup={"warp": Long(colors["warp"]), "shuttle": colors["shuttle"]})],
+        "entities": []}))
+
+    x, y, z = anchor
+    if combination.is_old:
+        schematic = ('id:"create:schematic",Count:1b,tag:{File:"mill.nbt",Owner:"tester",Deployed:1b,'
+                     f'Anchor:{{X:{x},Y:{y},Z:{z}}},Rotation:"NONE",Mirror:"NONE"}}')
+    else:
+        schematic = ('id:"create:schematic",count:1,components:{"create:schematic_file":"mill.nbt",'
+                     '"create:schematic_owner":"tester","create:schematic_deployed":true,'
+                     f'"create:schematic_anchor":[I;{x},{y},{z}]}}')
+    powder = item("minecraft:gunpowder", 16)
+    inventory = (f"[{{{schematic}}},{{}},{{}},{{}},{{{powder}}}]" if is_fly
+                 else f"{{Size:5,Items:[{{Slot:0,{schematic}}},{{Slot:4,{powder}}}]}}")
+
+    def cloth(warp, weft):
+        """With the same type of list as the mod uses, because 1.20.1 sees the difference."""
+        return item("warpweft:woven_cloth", 1, weave=weave(LETTER_F, warp, weft).replace("rows:[", "rows:[I;"))
+
+    server.set_block(chest, "minecraft:chest{" + combination.inventory(
+        cloth(solid("red"), solid("cyan")), cloth(warp, weft), item("warpweft:power_loom", 1), item("minecraft:stone", 1))
+        + "}")
+    server.set_block(cannon, f'create:schematicannon{{Inventory:{inventory},{running}}}')
+    server.wait_until(lambda: server.get_block(cannon)["Status"] == "ready", "the Schematicannon is ready")
+    server.run(f'data merge block {cannon} {{{running}}}', "Modified block data")
+    server.wait_until(lambda: server.get_block(cannon)["Status"] == "finished", "the Schematicannon is done")
+
+    def built(place):
+        """The last block can still be in the air."""
+        server.wait_until(lambda: "block data: {" in server.run(
+            f"data get block {place}", r"(has the following block data|is not a block entity)").string, f"{place} is built")
+        return server.get_block(place)
+
+    check_equals(built(f"{x} {y} {z + 1}")["Weave"], picture, "picture of the cloth from the schematic")
+    loom = Mill(server, 0)
+    loom.loom = f"{x + 2} {y} {z}"
+    built(loom.loom)
+    state = loom.state()
+    check_equals(state["setup"], colors, "colors of the loom from the schematic")
+    check_equals((state["spools"], sum(state["started"])), ({}, 0), "thread in the loom from the schematic")
+    left = [combination.read_item(stack) for stack in server.get_block(chest)["Items"]]
+    check_equals([(name, data["weave"]) for name, _, data in left],
+                 [("warpweft:woven_cloth", {"rows": LETTER_F, "warp": solid("red"), "weft": solid("cyan")})],
+                 "what the Schematicannon left in the chest")
+
+
 HALFWAY = 34
 
 
@@ -606,6 +710,7 @@ def test(combination, last_release):
         check_old_world(server, world)
         weaving(server)
         weaving_all_colors(server)
+        schematicannon(server)
         half = start_half_a_cloth(server)
     with Server(combination, "3-restarted") as server:
         finish_half_a_cloth(server, half)

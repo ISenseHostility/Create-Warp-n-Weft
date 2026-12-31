@@ -85,6 +85,7 @@ public final class ClientTest {
 			testCloth();
 			testCardScreen();
 			testLoomScreen();
+			testClipboard();
 			testItems();
 		} catch (Throwable e) {
 			e.printStackTrace();
@@ -329,6 +330,37 @@ public final class ClientTest {
 		waitUntil("the other loom's screen", () -> Game.screen() != null);
 		picture("loom-screen-weaving");
 		close();
+	}
+
+	/** Copies the colors of the busy loom, which is red and white, to the other one. */
+	private static void testClipboard() {
+		command("item replace entity @a hotbar.0 with create:clipboard");
+		onClient(() -> {
+			Game.selectSlot(0);
+			return null;
+		});
+		waitUntil("the clipboard in the hand", () -> Minecraft.getInstance().player.getMainHandItem()
+			.toString()
+			.contains("clipboard"));
+		view(LOOM, 0.5, 0, 2.6, 180, 25);
+		ItemStack empty = onServer(level -> player(level).getMainHandItem()
+			.copy());
+		onClient(() -> use(LOOM));
+		waitUntil("colors on the clipboard",
+			() -> onServer(level -> !ItemStack.matches(player(level).getMainHandItem(), empty)));
+		pause(500);
+		check(onClient(() -> Game.screen() == null), "copying the colors doesn't open the loom's screen");
+		view(IDLE_LOOM, 0.5, 0, 2.6, 180, 25);
+		picture("clipboard");
+		onClient(() -> {
+			Minecraft.getInstance().gameMode.startDestroyBlock(IDLE_LOOM, Direction.SOUTH);
+			Minecraft.getInstance().gameMode.stopDestroyBlock();
+			return null;
+		});
+		waitForWarp("a clipboard copies the warp of a loom to another one", 0, 15, DyeColor.RED, null);
+		check(onServer(level -> loom(level, IDLE_LOOM).getShuttle() == DyeColor.WHITE), "a clipboard copies the shuttle");
+		check(onClient(() -> seesLoom(IDLE_LOOM) && clientLoom(IDLE_LOOM).getShuttle() == DyeColor.WHITE),
+			"the player sees the new colors");
 	}
 
 	private static void testItems() {

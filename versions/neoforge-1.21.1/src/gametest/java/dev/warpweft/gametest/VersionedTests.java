@@ -5,13 +5,16 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.mojang.authlib.GameProfile;
+import com.simibubi.create.foundation.utility.BlockHelper;
 
 import dev.warpweft.WarpWeft;
+import dev.warpweft.loom.PowerLoomBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -66,6 +69,34 @@ final class VersionedTests {
 			blockEntity.saveWithFullMetadata(registries), registries);
 		loaded.setLevel(blockEntity.getLevel());
 		return loaded;
+	}
+
+	/** What Create puts in a schematic. */
+	static CompoundTag schematicData(BlockEntity blockEntity) {
+		return BlockHelper.prepareBlockEntityData(blockEntity.getLevel(), blockEntity.getBlockState(), blockEntity);
+	}
+
+	/** The block as it is in the schematic, which decides what items it takes to build it. */
+	static BlockEntity fromSchematic(BlockEntity original, CompoundTag data) {
+		BlockEntity copy = original.getType()
+			.create(original.getBlockPos(), original.getBlockState());
+		copy.loadWithComponents(data, original.getLevel()
+			.registryAccess());
+		return copy;
+	}
+
+	/** Right-clicks a loom with a clipboard. */
+	static CompoundTag copyColors(PowerLoomBlockEntity loom) {
+		CompoundTag clipboard = new CompoundTag();
+		loom.writeToClipboard(loom.getLevel()
+			.registryAccess(), clipboard, Direction.SOUTH);
+		return clipboard;
+	}
+
+	/** Left-clicks a loom with that clipboard. */
+	static boolean pasteColors(PowerLoomBlockEntity loom, CompoundTag clipboard, Player player, boolean simulate) {
+		return loom.readFromClipboard(loom.getLevel()
+			.registryAccess(), clipboard, player, Direction.SOUTH, simulate);
 	}
 
 	/** The names of this mod's recipes. */

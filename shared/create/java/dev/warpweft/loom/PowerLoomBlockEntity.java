@@ -82,6 +82,21 @@ public class PowerLoomBlockEntity extends VersionedKineticBlockEntity implements
 	}
 
 	@Override
+	public String getClipboardKey() {
+		return "warpweft:loom_colors";
+	}
+
+	@Override
+	protected void saveSettings(SaveWriter writer) {
+		loom.saveColors(writer);
+	}
+
+	@Override
+	protected boolean loadSettings(SaveReader reader, boolean simulate) {
+		return loom.loadColors(reader, simulate);
+	}
+
+	@Override
 	public void destroy() {
 		super.destroy();
 		Containers.dropContents(level, worldPosition, loom.storage);

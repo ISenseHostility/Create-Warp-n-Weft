@@ -31,6 +31,7 @@ import dev.warpweft.weave.CardChain;
 import dev.warpweft.weave.Weave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -366,6 +367,66 @@ public final class LoomTests {
 		checkEquals(CardEditor.inOtherHand(player, InteractionHand.OFF_HAND), CardChain.BLANK, "cards in the main hand");
 		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.PAPER));
 		checkEquals(CardEditor.inOtherHand(player, InteractionHand.MAIN_HAND), null, "cards on paper");
+		room.succeed();
+	}
+
+	// Schematics and clipboards
+
+	@RoomTest
+	public static void schematicsKeepThePictureOfCloth(TestRoom room) {
+		Weave weave = new Weave(Patterns.HEART.cards(), Weave.solid(DyeColor.RED), Weave.solid(DyeColor.PINK));
+		Weave other = new Weave(Patterns.HEART.cards(), Weave.solid(DyeColor.BLUE), Weave.solid(DyeColor.PINK));
+		BlockPos wall = new BlockPos(2, 2, 2);
+		BlockPos original = wall.south();
+		BlockPos copy = original.east(2);
+		room.setBlock(wall, Blocks.STONE);
+		room.setBlock(wall.east(2), Blocks.STONE);
+		room.place(room.makePlayer(180, ItemData.cloth(weave)), wall, Direction.SOUTH);
+		for (Weave wrong : List.of(other, Weave.PLAIN))
+			check(!Machines.buildFromSchematic(room, original, copy, ItemData.cloth(wrong)),
+				"The schematic took a cloth with another picture");
+		check(Machines.buildFromSchematic(room, original, copy, ItemData.cloth(weave)), "The right cloth doesn't fit");
+		checkEquals(room.blockEntity(copy, WovenClothBlockEntity.class)
+			.getWeave(), weave, "picture of the cloth from the schematic");
+		room.succeed();
+	}
+
+	@RoomTest
+	public static void schematicsKeepTheColorsOfTheLoom(TestRoom room) {
+		Loom loom = build(room, 0, null);
+		loom.setWarp(3, DyeColor.LIME);
+		loom.setShuttle(DyeColor.RED);
+		load(loom, DyeColor.WHITE, 5);
+		BlockPos copy = LOOM.south(2);
+		check(Machines.buildFromSchematic(room, LOOM, copy, new ItemStack(ModContent.POWER_LOOM.get())),
+			"The schematic wants more than a loom");
+		Loom copied = room.blockEntity(copy, PowerLoomBlockEntity.class).loom;
+		checkEquals(copied.getWarpSetup(), loom.getWarpSetup(), "warp of the loom from the schematic");
+		checkEquals(copied.getShuttle(), DyeColor.RED, "shuttle of the loom from the schematic");
+		checkEquals(countThread(copied), 0, "thread that came out of nowhere");
+		room.succeed();
+	}
+
+	@RoomTest
+	public static void clipboardsCopyTheColorsOfTheLoom(TestRoom room) {
+		Loom loom = build(room, 0, null);
+		loom.setWarp(3, DyeColor.LIME);
+		loom.setShuttle(DyeColor.RED);
+		load(loom, DyeColor.WHITE, 5);
+		CompoundTag clipboard = VersionedTests.copyColors(room.blockEntity(LOOM, PowerLoomBlockEntity.class));
+
+		BlockPos second = LOOM.south(2);
+		room.setBlock(second, ModContent.POWER_LOOM.get());
+		PowerLoomBlockEntity block = room.blockEntity(second, PowerLoomBlockEntity.class);
+		Player player = room.makePlayer(0, ItemStack.EMPTY);
+		long before = block.loom.getWarpSetup();
+		check(!VersionedTests.pasteColors(block, new CompoundTag(), player, false), "An empty clipboard has no colors");
+		check(VersionedTests.pasteColors(block, clipboard, player, true), "The clipboard has no colors");
+		checkEquals(block.loom.getWarpSetup(), before, "warp before the colors are pasted");
+		check(VersionedTests.pasteColors(block, clipboard, player, false), "The colors can't be pasted");
+		checkEquals(block.loom.getWarpSetup(), loom.getWarpSetup(), "warp of the second loom");
+		checkEquals(block.loom.getShuttle(), DyeColor.RED, "shuttle of the second loom");
+		checkEquals(countThread(block.loom), 0, "thread that came out of nowhere");
 		room.succeed();
 	}
 

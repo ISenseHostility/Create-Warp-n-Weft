@@ -22,6 +22,9 @@
       "dev.warpweft.client.WarpWeftClient"
     ]
   },
+  "mixins": [
+    "warpweft.mixins.json"
+  ],
   "depends": {
     "fabricloader": "${loader_range}",
     "fabric-api": "*",

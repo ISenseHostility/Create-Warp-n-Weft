@@ -49,4 +49,10 @@ public class WovenClothBlockEntity extends VersionedBlockEntity {
 	protected void load(SaveReader reader) {
 		weave = reader.get("Weave", Weave.CODEC, Weave.PLAIN);
 	}
+
+	/** Building it takes a cloth with the same picture. */
+	@Override
+	protected void saveForSchematics(SaveWriter writer) {
+		save(writer);
+	}
 }

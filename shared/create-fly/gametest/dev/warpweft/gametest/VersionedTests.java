@@ -3,16 +3,23 @@ package dev.warpweft.gametest;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.zurrtum.create.foundation.utility.BlockHelper;
+
 import dev.warpweft.WarpWeft;
+import dev.warpweft.loom.PowerLoomBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,6 +51,34 @@ final class VersionedTests {
 			blockEntity.saveWithFullMetadata(registries), registries);
 		loaded.setLevel(blockEntity.getLevel());
 		return loaded;
+	}
+
+	/** What Create puts in a schematic. */
+	static CompoundTag schematicData(BlockEntity blockEntity) {
+		return BlockHelper.prepareBlockEntityData(blockEntity.getLevel(), blockEntity.getBlockState(), blockEntity);
+	}
+
+	/** The block as it is in the schematic, which decides what items it takes to build it. */
+	static BlockEntity fromSchematic(BlockEntity original, CompoundTag data) {
+		BlockEntity copy = original.getType()
+			.create(original.getBlockPos(), original.getBlockState());
+		copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, original.getLevel()
+			.registryAccess(), data));
+		return copy;
+	}
+
+	/** Right-clicks a loom with a clipboard. */
+	static CompoundTag copyColors(PowerLoomBlockEntity loom) {
+		TagValueOutput clipboard = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, loom.getLevel()
+			.registryAccess());
+		loom.writeToClipboard(clipboard, Direction.SOUTH);
+		return clipboard.buildResult();
+	}
+
+	/** Left-clicks a loom with that clipboard. */
+	static boolean pasteColors(PowerLoomBlockEntity loom, CompoundTag clipboard, Player player, boolean simulate) {
+		return loom.readFromClipboard(TagValueInput.create(ProblemReporter.DISCARDING, loom.getLevel()
+			.registryAccess(), clipboard), player, Direction.SOUTH, simulate);
 	}
 
 	/** The names of this mod's recipes. */

@@ -125,4 +125,19 @@ public class RegisteredTests {
 	public void cardsInTheOtherHandCanBeCopied(GameTestHelper helper) {
 		LoomTests.cardsInTheOtherHandCanBeCopied(new TestRoom(helper));
 	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void schematicsKeepThePictureOfCloth(GameTestHelper helper) {
+		LoomTests.schematicsKeepThePictureOfCloth(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void schematicsKeepTheColorsOfTheLoom(GameTestHelper helper) {
+		LoomTests.schematicsKeepTheColorsOfTheLoom(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void clipboardsCopyTheColorsOfTheLoom(GameTestHelper helper) {
+		LoomTests.clipboardsCopyTheColorsOfTheLoom(new TestRoom(helper));
+	}
 }

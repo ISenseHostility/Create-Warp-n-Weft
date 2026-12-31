@@ -20,6 +20,9 @@ public abstract class VersionedBlockEntity extends SmartBlockEntity {
 
 	protected abstract void load(SaveReader reader);
 
+	/** What schematics remember. Never anything that is worth items, because a schematic can be built many times. */
+	protected void saveForSchematics(SaveWriter writer) {}
+
 	@Override
 	protected void write(CompoundTag tag, boolean clientPacket) {
 		save(new TagSave(tag));
@@ -30,5 +33,12 @@ public abstract class VersionedBlockEntity extends SmartBlockEntity {
 	protected void read(CompoundTag tag, boolean clientPacket) {
 		super.read(tag, clientPacket);
 		load(new TagSave(tag));
+	}
+
+	/** For schematics. */
+	@Override
+	public void writeSafe(CompoundTag tag) {
+		super.writeSafe(tag);
+		saveForSchematics(new TagSave(tag));
 	}
 }

@@ -10,6 +10,8 @@
   "block.warpweft.power_loom.tooltip.behaviour1": "Uses _one spool_ of warp thread and _one spool_ of shuttle thread per cloth. Weaves plain _stripes_ unless a _Jacquard Head_ sits on top.",
   "block.warpweft.power_loom.tooltip.condition2": "When R-Clicked with Thread",
   "block.warpweft.power_loom.tooltip.behaviour2": "_Loads_ the spools into the loom. Funnels and belts work too.",
+  "block.warpweft.power_loom.tooltip.condition3": "When Clicked with a Clipboard",
+  "block.warpweft.power_loom.tooltip.behaviour3": "_R-Click_ copies the colors of the loom, and _L-Click_ gives them to another one.",
   "block.warpweft.jacquard_head.tooltip.summary": "Goes _on top_ of a _Power Loom_ and reads a _Punch Card Chain_, lifting the warp threads where the cards have holes.",
   "item.warpweft.card_chain.tooltip.summary": "Each card is _one row_ of a pattern. Where there is a _hole_, the _warp_ thread shows; everywhere else the _shuttle_ thread does.",
   "item.warpweft.card_chain.tooltip.condition1": "When R-Clicked",

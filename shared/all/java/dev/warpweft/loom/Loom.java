@@ -93,6 +93,8 @@ public class Loom {
 			.apply(i, Work::new));
 	}
 
+	/** What the colors are called when they are saved. */
+	private static final String SETUP = "Setup";
 	private static final Setup FIRST_SETUP = new Setup(Weave.solid(DyeColor.WHITE), DyeColor.BLACK);
 	private static final Work NO_WORK = new Work(-1, 0, Status.WEAVING, DyeColor.WHITE);
 	private static final Weave NO_CLOTH = new Weave(List.of(), 0, 0);
@@ -341,7 +343,7 @@ public class Loom {
 		writer.put("StartedSpools", Codec.INT.listOf(), IntStream.of(startedSpools)
 			.boxed()
 			.toList());
-		writer.put("Setup", Setup.CODEC, setup);
+		writer.put(SETUP, Setup.CODEC, setup);
 		writer.put("Cloth", Weave.CODEC, new Weave(rows, warp, weft));
 		writer.put("Work", Work.CODEC, work);
 	}
@@ -351,12 +353,27 @@ public class Loom {
 		List<Integer> lengths = reader.get("StartedSpools", Codec.INT.listOf(), List.of());
 		for (int id = 0; id < startedSpools.length; id++)
 			startedSpools[id] = id < lengths.size() ? lengths.get(id) : 0;
-		setup = reader.get("Setup", Setup.CODEC, FIRST_SETUP);
+		setup = reader.get(SETUP, Setup.CODEC, FIRST_SETUP);
 		Weave cloth = reader.get("Cloth", Weave.CODEC, NO_CLOTH);
 		rows.clear();
 		rows.addAll(cloth.rows());
 		warp = cloth.warp();
 		weft = cloth.weft();
 		work = reader.get("Work", Work.CODEC, NO_WORK);
+	}
+
+	/** Only the colors that a player chose, for schematics and clipboards. */
+	public void saveColors(SaveWriter writer) {
+		writer.put(SETUP, Setup.CODEC, setup);
+	}
+
+	/** Returns whether there are colors in here. With "simulate", the loom keeps its own. */
+	public boolean loadColors(SaveReader reader, boolean simulate) {
+		Setup copied = reader.get(SETUP, Setup.CODEC, null);
+		if (copied == null)
+			return false;
+		if (!simulate)
+			setUp(copied.warp, copied.shuttle);
+		return true;
 	}
 }

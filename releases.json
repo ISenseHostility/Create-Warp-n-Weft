@@ -24,7 +24,7 @@
     }
   },
   "0.3.0": {
-    "status": "publishing",
+    "status": "published",
     "commit": "8400c01",
     "files": {
       "forge-1.20.1": 10757715,

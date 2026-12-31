@@ -2,6 +2,13 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 0.3.0
+
+- The server and all players have to update together. Your looms, cards and cloths stay as they are.
+- Fixed Create's Schematicannon hanging up plain white cloth instead of your pictures, and using up any cloth for it. It now asks for a cloth with the same picture and colors.
+- Looms from a schematic now have the same warp and shuttle colors as the original. You still bring your own thread and punch cards.
+- Added a way to copy the colors of a Power Loom: right-click it with Create's Clipboard, and left-click another loom to paste them.
+
 ## 0.2.0
 
 - The server and all players have to update together. Your looms, cards and cloths stay as they are.

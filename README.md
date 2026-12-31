@@ -38,7 +38,7 @@
 - **🖼️ Cloth for every surface:** hang it on walls, floors and ceilings. Cloths next to each other join up, so you can make pictures as big as you like.
 - **🌈 No cards, no problem:** without a Jacquard Head, the loom weaves stripes in the colors of the warp.
 - **📦 Made for factories:** funnels, hoppers and belts bring in thread and take out cloth. The loom has a slot for every color, and equal cloths stack.
-- **🥽 At home in Create:** goggle readouts, stress, wrenches and Create's own item tooltips.
+- **🥽 At home in Create:** goggle readouts, stress, wrenches, clipboards, schematics and Create's own item tooltips.
 
 <a name="how-it-works"></a>
 <img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
@@ -49,7 +49,7 @@
 2. **Punch the cards:** right-click with a Punch Card Chain in your hand, and draw your picture.
 3. **Put the cards in the head** by right-clicking it. An empty hand takes them out again.
 4. **Load thread** by right-clicking the loom with Thread Spools, or let a funnel, hopper or belt do it.
-5. **Pick the colors:** right-click the loom to open its screen. Click a warp thread with a spool to change its color, or hold **Shift** to change all 16. Click the shuttle to change the other color.
+5. **Pick the colors:** right-click the loom to open its screen. Click a warp thread with a spool to change its color, or hold **Shift** to change all 16. Click the shuttle to change the other color. A Clipboard copies the colors to other looms.
 6. **Spin it.** One cloth takes 16 rotations: a minute at 16 RPM, or less than four seconds at 256 RPM.
 
 A cloth uses two spools of thread: one for the warp and one for the shuttle.
@@ -136,6 +136,12 @@ Yes. Weave one cloth for each piece, and hang them next to each other. There are
 
 **How much stress does it use?**<br>
 4 SU for every RPM, so 64 SU at 16 RPM.
+
+**Can I give more looms the same colors?**<br>
+Yes, with Create's Clipboard. Right-click a loom to copy the colors of its warp and shuttle, and left-click another loom to paste them.
+
+**Does it work with schematics?**<br>
+Yes. For every cloth, the Schematicannon needs one with the same picture and colors, so weave those first. Looms keep the colors you picked, but you add the thread and the punch cards yourself.
 
 **What are the warp and the weft?**<br>
 The two directions of thread in every woven cloth. The warp is stretched on the loom, and the weft goes over and under it.

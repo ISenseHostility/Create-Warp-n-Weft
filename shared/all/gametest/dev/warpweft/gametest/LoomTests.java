@@ -5,7 +5,9 @@ import static dev.warpweft.gametest.TestRoom.checkEquals;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.google.gson.JsonElement;
@@ -17,6 +19,7 @@ import dev.warpweft.card.CardEditor;
 import dev.warpweft.card.PunchedCards;
 import dev.warpweft.cloth.ClothPlacement;
 import dev.warpweft.cloth.WovenClothBlockEntity;
+import dev.warpweft.loom.HeadTooltip;
 import dev.warpweft.loom.JacquardHeadBlock;
 import dev.warpweft.loom.JacquardHeadBlockEntity;
 import dev.warpweft.loom.Loom;
@@ -32,6 +35,8 @@ import dev.warpweft.weave.Weave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -368,6 +373,37 @@ public final class LoomTests {
 		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.PAPER));
 		checkEquals(CardEditor.inOtherHand(player, InteractionHand.MAIN_HAND), null, "cards on paper");
 		room.succeed();
+	}
+
+	@RoomTest(maxTicks = 140)
+	public static void gogglesShowWhichCardIsNext(TestRoom room) {
+		Loom loom = build(room, 256, new CardChain(List.of(1, 2, 4)));
+		JacquardHeadBlockEntity head = room.blockEntity(LOOM.above(), JacquardHeadBlockEntity.class);
+		checkEquals(headTooltip(head).get("warpweft.head.card"), List.of(1, 3), "card before the first row");
+		head.setCards(ItemStack.EMPTY);
+		check(headTooltip(head).containsKey("warpweft.head.no_cards"), "The goggles don't say that there are no cards");
+		head.setCards(cards(new CardChain(List.of(1, 2, 4))));
+		load(loom, DyeColor.WHITE, 1);
+		load(loom, DyeColor.BLACK, 1);
+		room.succeedWhen(() -> {
+			check(loom.getRowsWoven() >= 4, "The loom is at row " + loom.getRowsWoven());
+			checkEquals(headTooltip(head).get("warpweft.head.card"), List.of(loom.getRowsWoven() % 16 % 3 + 1, 3),
+				"card after row " + loom.getRowsWoven());
+			room.setBlock(LOOM, Blocks.AIR);
+			check(headTooltip(head).containsKey("warpweft.head.no_loom"), "The goggles don't say that there is no loom");
+		});
+	}
+
+	/** The texts in the goggles, and what is filled in. */
+	private static Map<String, List<Object>> headTooltip(JacquardHeadBlockEntity head) {
+		List<Component> lines = new ArrayList<>();
+		HeadTooltip.add(lines, head);
+		Map<String, List<Object>> texts = new HashMap<>();
+		for (Component line : lines)
+			for (Component part : line.getSiblings())
+				if (part.getContents() instanceof TranslatableContents text)
+					texts.put(text.getKey(), List.of(text.getArgs()));
+		return texts;
 	}
 
 	// Schematics and clipboards

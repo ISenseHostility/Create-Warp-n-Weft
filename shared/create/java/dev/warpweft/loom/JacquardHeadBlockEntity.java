@@ -2,6 +2,7 @@ package dev.warpweft.loom;
 
 import java.util.List;
 
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import dev.warpweft.ModContent;
@@ -11,12 +12,13 @@ import dev.warpweft.version.ItemData;
 import dev.warpweft.version.VersionedBlockEntity;
 import dev.warpweft.weave.CardChain;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Holds the punch cards. The loom below reads them. */
-public class JacquardHeadBlockEntity extends VersionedBlockEntity {
+public class JacquardHeadBlockEntity extends VersionedBlockEntity implements IHaveGoggleInformation {
 
 	private ItemStack cards = ItemStack.EMPTY;
 
@@ -46,6 +48,12 @@ public class JacquardHeadBlockEntity extends VersionedBlockEntity {
 		return level != null && level.getBlockEntity(worldPosition.below()) instanceof PowerLoomBlockEntity block
 			? block.loom
 			: null;
+	}
+
+	@Override
+	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+		HeadTooltip.add(tooltip, this);
+		return true;
 	}
 
 	@Override

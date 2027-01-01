@@ -1,20 +1,33 @@
 package dev.warpweft.clienttest;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
+import com.zurrtum.create.client.api.goggles.IHaveGoggleInformation;
+import com.zurrtum.create.client.foundation.blockEntity.behaviour.tooltip.TooltipBehaviour;
+import com.zurrtum.create.client.ponder.foundation.PonderIndex;
+import com.zurrtum.create.client.ponder.foundation.PonderScene;
+import com.zurrtum.create.client.ponder.foundation.registration.PonderLocalization;
+import com.zurrtum.create.client.ponder.foundation.ui.PonderUI;
 
+import dev.warpweft.WarpWeft;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -103,5 +116,53 @@ final class Game {
 	static void selectSlot(int slot) {
 		Minecraft.getInstance().player.getInventory()
 			.setSelectedSlot(slot);
+	}
+
+	/** What the goggles show about this block. Empty if they don't show anything. */
+	static List<Component> goggleLines(BlockPos pos) {
+		List<Component> lines = new ArrayList<>();
+		if (BlockEntityBehaviour.get(Minecraft.getInstance().level, pos,
+			TooltipBehaviour.TYPE) instanceof IHaveGoggleInformation block)
+			block.addToGoggleTooltip(lines, false);
+		return lines;
+	}
+
+	// Ponder
+
+	static boolean hasPonderScenes(String item) {
+		return PonderIndex.getSceneAccess()
+			.doScenesExistForId(WarpWeft.id(item));
+	}
+
+	static void openPonder(String item) {
+		open(PonderUI.of(WarpWeft.id(item)));
+	}
+
+	private static PonderScene ponder() {
+		return ((PonderUI) screen()).getActiveScene();
+	}
+
+	static String ponderName() {
+		return ponder().getId()
+			.getPath();
+	}
+
+	static int ponderLength() {
+		return ponder().getTotalTime();
+	}
+
+	/** The names of the texts in this scene. */
+	static List<String> ponderTexts() {
+		return List.copyOf(((PonderLocalization) PonderIndex.getLangAccess()).specific.get(ponder().getId())
+			.keySet());
+	}
+
+	static void seekPonder(int ticks) {
+		((PonderUI) screen()).seekToTime(ticks);
+	}
+
+	static BlockEntity ponderBlock(BlockPos pos) {
+		return ponder().getLevel()
+			.getBlockEntity(pos);
 	}
 }

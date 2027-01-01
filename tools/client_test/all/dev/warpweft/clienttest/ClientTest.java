@@ -15,6 +15,7 @@ import javax.imageio.ImageIO;
 
 import dev.warpweft.ModContent;
 import dev.warpweft.client.gui.LoomPanel;
+import dev.warpweft.client.ponder.Scenes;
 import dev.warpweft.cloth.ClothPlacement;
 import dev.warpweft.cloth.WovenClothBlockEntity;
 import dev.warpweft.loom.JacquardHeadBlock;
@@ -87,6 +88,7 @@ public final class ClientTest {
 			testLoomScreen();
 			testClipboard();
 			testItems();
+			testPonder();
 		} catch (Throwable e) {
 			e.printStackTrace();
 			report(false, "finish without a problem: " + e);
@@ -148,6 +150,16 @@ public final class ClientTest {
 				.contains("warpweft.");
 		}), "the goggles have a text about the loom");
 		picture("goggles");
+		view(LOOM, 0.5, 0.2, 2.6, 180, 5);
+		check(onClient(() -> Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getBlockPos()
+			.equals(LOOM.above())), "the player looks at the head with goggles on");
+		check(onClient(() -> {
+			List<Component> lines = Game.goggleLines(LOOM.above());
+			return lines.size() == 3 && lines.stream()
+				.noneMatch(line -> line.getString()
+					.contains("warpweft."));
+		}), "the goggles have a text about the cards");
+		picture("goggles-head");
 		turn(256);
 		waitUntil("a finished cloth", () -> onServer(level -> ItemData.getWeave(loom(level, LOOM).storage.getItem(LoomStorage.OUTPUT))
 			.equals(cloth)));
@@ -359,8 +371,11 @@ public final class ClientTest {
 		});
 		waitForWarp("a clipboard copies the warp of a loom to another one", 0, 15, DyeColor.RED, null);
 		check(onServer(level -> loom(level, IDLE_LOOM).getShuttle() == DyeColor.WHITE), "a clipboard copies the shuttle");
-		check(onClient(() -> seesLoom(IDLE_LOOM) && clientLoom(IDLE_LOOM).getShuttle() == DyeColor.WHITE),
-			"the player sees the new colors");
+		// The player's game hears about it a bit later than the server.
+		waitUntil("the new colors in the player's game", () -> onClient(() -> seesLoom(IDLE_LOOM)
+			&& clientLoom(IDLE_LOOM).getWarpSetup() == Weave.solid(DyeColor.RED)
+			&& clientLoom(IDLE_LOOM).getShuttle() == DyeColor.WHITE));
+		report(true, "the player sees the new colors");
 	}
 
 	private static void testItems() {
@@ -385,6 +400,56 @@ public final class ClientTest {
 		picture("items");
 		close();
 		picture("item-in-hand");
+	}
+
+	/** Plays every scene to the end, with pictures on the way. The looms in there weave by themselves. */
+	private static void testPonder() {
+		for (Scenes.Scene scene : Scenes.ALL) {
+			for (String item : scene.items())
+				check(onClient(() -> Game.hasPonderScenes(item)), "you can ponder about " + item);
+			onClient(() -> {
+				Game.openPonder(scene.items()
+					.get(0));
+				return null;
+			});
+			waitUntil("Ponder is open", () -> Game.screen() != null);
+			check(onClient(() -> Game.ponderName()
+				.equals(scene.name())), "the first scene of " + scene.items()
+					.get(0) + " is " + scene.name());
+			List<String> missing = onClient(() -> Game.ponderTexts()
+				.stream()
+				.map(text -> "warpweft.ponder." + scene.name() + "." + text)
+				.filter(key -> Component.translatable(key)
+					.getString()
+					.equals(key))
+				.toList());
+			check(missing.isEmpty(), "the scene " + scene.name() + " has all its texts " + missing);
+			int length = onClient(Game::ponderLength);
+			int pictures = 6;
+			for (int i = 1; i <= pictures; i++) {
+				int time = length * i / pictures - 30;
+				onClient(() -> {
+					Game.seekPonder(time);
+					return null;
+				});
+				picture("ponder-" + scene.name() + "-" + i);
+			}
+			BlockPos block = scene.name()
+				.equals("woven_cloth") ? new BlockPos(3, 2, 2) : new BlockPos(2, 1, 2);
+			check(onClient(() -> switch (scene.name()) {
+				case "woven_cloth" -> Game.ponderBlock(block) instanceof WovenClothBlockEntity cloth && !cloth.getWeave()
+					.equals(Weave.PLAIN);
+				case "jacquard_head" -> Game.ponderBlock(block) instanceof PowerLoomBlockEntity loom
+					&& loom.loom.getRowsWoven() == Weave.SIZE && loom.loom.getPlannedCloth()
+						.rows()
+						.contains(0x7FFE);
+				// The funnel took the cloth out.
+				default -> Game.ponderBlock(block) instanceof PowerLoomBlockEntity loom && loom.loom.countThread(DyeColor.BLACK) == 0
+					&& loom.loom.getStatus() == Loom.Status.NEEDS_THREAD && loom.loom.storage.getItem(LoomStorage.OUTPUT)
+						.isEmpty();
+			}), "the scene " + scene.name() + " ends the way it should");
+			close();
+		}
 	}
 
 	// Helpers for the world

@@ -334,9 +334,10 @@ def make_loot_tables():
                 {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{ID}:{name}"}], **condition}]})
 
 
-# ------------------------------------------------------------------------------------------------- The room for the tests
+# ------------------------------------------------------------------------------------------------------- Blocks in files
 
-def make_test_room(width, height, depth):
+def write_structure(files, size, blocks):
+    """Writes blocks the way the game saves structures. Every block is a position, a name and its properties."""
     def text(value):
         return struct.pack(">H", len(value)) + value.encode()
 
@@ -346,16 +347,54 @@ def make_test_room(width, height, depth):
     def numbers(*values):
         return bytes([3]) + struct.pack(">i", len(values)) + b"".join(struct.pack(">i", v) for v in values)
 
-    air = tag(8, "Name", text("minecraft:air")) + b"\0"
-    nothing = bytes([10]) + struct.pack(">i", 0)
-    room = (bytes([10]) + text("") + tag(3, "DataVersion", struct.pack(">i", 3465))
-            + tag(9, "size", numbers(width, height, depth))
-            + tag(9, "palette", bytes([10]) + struct.pack(">i", 1) + air)
-            + tag(9, "blocks", nothing) + tag(9, "entities", nothing) + b"\0")
-    for folder in ("structure", "structures"):
-        file = ROOT / f"shared/gametest-resources/data/{ID}/{folder}/empty.nbt"
+    def compounds(contents):
+        return bytes([10]) + struct.pack(">i", len(contents)) + b"".join(content + b"\0" for content in contents)
+
+    def state(name, properties):
+        """Minecraft 26.3 has other names for these. Nobody minds the ones they don't know."""
+        content = tag(8, "Name", text(name)) + tag(8, "id", text(name))
+        if properties:
+            values = b"".join(tag(8, key, text(value)) for key, value in properties) + b"\0"
+            content += tag(10, "Properties", values) + tag(10, "properties", values)
+        return content
+
+    states = list(dict.fromkeys([(name, tuple(properties.items())) for _, name, properties in blocks]))
+    content = (bytes([10]) + text("") + tag(3, "DataVersion", struct.pack(">i", 3465))
+               + tag(9, "size", numbers(*size))
+               + tag(9, "palette", compounds([state(*entry) for entry in states] or [tag(8, "Name", text("minecraft:air"))]))
+               + tag(9, "blocks", compounds([
+                   tag(3, "state", struct.pack(">i", states.index((name, tuple(properties.items())))))
+                   + tag(9, "pos", numbers(*pos)) for pos, name, properties in blocks]))
+               + tag(9, "entities", compounds([])) + b"\0")
+    for file in files:
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_bytes(gzip.compress(room, mtime=0))
+        file.write_bytes(gzip.compress(content, mtime=0))
+
+
+def make_test_room(width, height, depth):
+    write_structure([ROOT / f"shared/gametest-resources/data/{ID}/{folder}/empty.nbt"
+                     for folder in ("structure", "structures")], (width, height, depth), [])
+
+
+def make_ponder_scenes():
+    """The blocks in the scenes of Scenes.java. Their front is the north side."""
+    floor = [((x, 0, z), "minecraft:snow_block" if (x + z) % 2 else "minecraft:white_concrete", {})
+             for x in range(5) for z in range(5)]
+    loom = [((2, 1, 2), f"{ID}:power_loom", {"facing": "north"}),
+            ((3, 1, 2), "create:shaft", {"axis": "x", "waterlogged": "false"}),
+            ((4, 1, 2), "create:cogwheel", {"axis": "x", "waterlogged": "false"})]
+    scenes = {
+        "power_loom": loom + [
+            ((2, 2, 2), "minecraft:hopper", {"enabled": "true", "facing": "down"}),
+            ((2, 1, 1), "create:andesite_funnel", {"extracting": "true", "facing": "north", "powered": "false",
+                                                   "waterlogged": "false"})],
+        "jacquard_head": loom + [((2, 2, 2), f"{ID}:jacquard_head", {"facing": "north"})],
+        "woven_cloth": [((x, y, 3), "minecraft:spruce_planks", {}) for y in (1, 2, 3) for x in (1, 2, 3, 4)]
+        + [((x, y, 2), f"{ID}:woven_cloth", {"face": "wall", "facing": "north"}) for y in (1, 2) for x in (2, 3)]
+        + [((x, 1, 0), f"{ID}:woven_cloth", {"face": "floor", "facing": "south"}) for x in (1, 2, 3)],
+    }
+    for name, blocks in scenes.items():
+        write_structure([ALL / f"{ASSETS}/ponder/{name}.nbt"], (5, 4, 5), floor + blocks)
 
 
 make_models()
@@ -363,3 +402,4 @@ make_textures()
 make_recipes_and_tags()
 make_loot_tables()
 make_test_room(7, 5, 7)
+make_ponder_scenes()

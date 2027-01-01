@@ -37,7 +37,8 @@ public class PowerLoomBlockEntity extends VersionedKineticBlockEntity implements
 	@Override
 	public void tick() {
 		super.tick();
-		loom.tick(!level.isClientSide());
+		// In Ponder there is no server, so the loom has to do it by itself.
+		loom.tick(!level.isClientSide() || isVirtual());
 	}
 
 	@Override

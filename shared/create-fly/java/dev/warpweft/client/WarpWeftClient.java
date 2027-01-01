@@ -24,6 +24,7 @@ public class WarpWeftClient implements ClientModInitializer {
 		// The information you see through goggles, and the humming of machines that turn.
 		BlockEntityBehaviour.addClient(ModContent.POWER_LOOM_BE.get(), LoomTooltip::new);
 		BlockEntityBehaviour.addClient(ModContent.POWER_LOOM_BE.get(), KineticAudioBehaviour::new);
+		BlockEntityBehaviour.addClient(ModContent.JACQUARD_HEAD_BE.get(), HeadGoggles::new);
 		Setup.run();
 	}
 }

@@ -140,4 +140,9 @@ public class RegisteredTests {
 	public void clipboardsCopyTheColorsOfTheLoom(GameTestHelper helper) {
 		LoomTests.clipboardsCopyTheColorsOfTheLoom(new TestRoom(helper));
 	}
+
+	@GameTest(structure = ROOM, maxTicks = 140)
+	public void gogglesShowWhichCardIsNext(GameTestHelper helper) {
+		LoomTests.gogglesShowWhichCardIsNext(new TestRoom(helper));
+	}
 }

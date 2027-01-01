@@ -2,6 +2,11 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 0.4.0
+
+- Added Ponder scenes. Hold W over a Power Loom, a Jacquard Head, a Punch Card Chain, a Thread Spool or a Woven Cloth in your inventory, and watch how weaving works.
+- Goggles now work on the Jacquard Head too. They show how many cards and holes the chain has and which card the loom is at, or what is missing.
+
 ## 0.3.0
 
 - The server and all players have to update together. Your looms, cards and cloths stay as they are.

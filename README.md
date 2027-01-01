@@ -38,7 +38,7 @@
 - **🖼️ Cloth for every surface:** hang it on walls, floors and ceilings. Cloths next to each other join up, so you can make pictures as big as you like.
 - **🌈 No cards, no problem:** without a Jacquard Head, the loom weaves stripes in the colors of the warp.
 - **📦 Made for factories:** funnels, hoppers and belts bring in thread and take out cloth. The loom has a slot for every color, and equal cloths stack.
-- **🥽 At home in Create:** goggle readouts, stress, wrenches, clipboards, schematics and Create's own item tooltips.
+- **🥽 At home in Create:** Ponder scenes, goggle readouts, stress, wrenches, clipboards, schematics and Create's own item tooltips.
 
 <a name="how-it-works"></a>
 <img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
@@ -59,7 +59,9 @@ A cloth uses two spools of thread: one for the warp and one for the shuttle.
 </div>
 
 > [!TIP]
-> Is the loom standing still? Look at it with goggles on. They tell you which color of thread it is waiting for.
+> New to weaving? Hold **W** over the loom, the head, the cards, a spool or a cloth in your inventory, and Ponder shows you how it works.
+>
+> Is the loom standing still? Look at it with goggles on. They tell you which color of thread it is waiting for. On the Jacquard Head, they show which card it is at.
 
 <a name="cards"></a>
 <img src="branding/headers/cards.gif" alt="Punching the cards" width="100%">

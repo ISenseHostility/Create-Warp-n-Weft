@@ -48,7 +48,7 @@
     }
   },
   "0.5.0": {
-    "status": "publishing",
+    "status": "published",
     "commit": "c91cc69",
     "files": {
       "forge-1.20.1": 10818968,

@@ -660,6 +660,30 @@
     '#######...',
   ], { '#': { fill: C.brass, light: C.brassLight, dark: C.brassDark } });
 
+  S.electronTube = () => shaded([
+    '...gg...',
+    '..gggg..',
+    '..gLgg..',
+    '..grrg..',
+    '..grrg..',
+    '..gggg..',
+    '.bbbbbb.',
+    '.bbbbbb.',
+    '..b..b..',
+  ], { g: { fill: C.r3, light: C.r4, dark: C.r2 }, L: { fill: C.white }, r: { fill: C.r4 }, b: { fill: C.brass, light: C.brassLight, dark: C.brassDark } }, { flat: 'Lr' });
+
+  S.dye = (dye = 'red') => {
+    const [dark, normal, light] = DYES[dye];
+    return shaded([
+      '....##....',
+      '..#####...',
+      '.#######..',
+      '.########.',
+      '##########',
+      '.########.',
+    ], { '#': { fill: normal, light, dark } });
+  };
+
   S.string = () => shaded([
     '.......##.',
     '..##..#..#',

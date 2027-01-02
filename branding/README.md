@@ -17,7 +17,7 @@ changes.
 | [`banner.png`](banner.png) | 1600 × 512 | The same banner, standing still |
 | [`how-it-works.gif`](how-it-works.gif) | 1600 × 464 | The four steps |
 | [`cards-to-cloth.gif`](cards-to-cloth.gif) | 1600 × 560 | How holes become a picture |
-| [`recipes.gif`](recipes.gif) | 1600 × 960 | The crafting recipes |
+| [`recipes.gif`](recipes.gif) | 1600 × 1432 | The crafting recipes |
 | [`footer.gif`](footer.gif) | 1600 × 208 | Closing banner |
 | [`headers/`](headers) | 1600 × 160 | Section headers |
 | [`badges/`](badges) | 80 px high | Download, loader, LTS, dependency and GitHub badges. Show them at `height="40"` |

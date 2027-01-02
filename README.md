@@ -37,6 +37,7 @@
 - **⚙️ Runs on rotation:** one turn of the shaft weaves one row. You can see it happen: the threads go up, the shuttle flies through, and the cloth grows.
 - **🖼️ Cloth for every surface:** hang it on walls, floors and ceilings. Cloths next to each other join up, so you can make pictures as big as you like.
 - **🌈 No cards, no problem:** without a Jacquard Head, the loom weaves stripes in the colors of the warp.
+- **🔴 Cards for redstone:** a **Card Reader** reads the same punch cards, and gives a redstone signal as strong as the number of holes. Use it to switch your machines on and off in a fixed order.
 - **📦 Made for factories:** funnels, hoppers and belts bring in thread and take out cloth. The loom has a slot for every color, and equal cloths stack.
 - **🥽 At home in Create:** Ponder scenes, goggle readouts, stress, wrenches, clipboards, schematics and Create's own item tooltips.
 
@@ -59,7 +60,7 @@ A cloth uses two spools of thread: one for the warp and one for the shuttle.
 </div>
 
 > [!TIP]
-> New to weaving? Hold **W** over the loom, the head, the cards, a spool or a cloth in your inventory, and Ponder shows you how it works.
+> New to weaving? Hold **W** over the loom, the head, the card reader, the cards, a spool or a cloth in your inventory, and Ponder shows you how it works.
 >
 > Is the loom standing still? Look at it with goggles on. They tell you which color of thread it is waiting for. On the Jacquard Head, they show which card it is at.
 
@@ -78,6 +79,8 @@ Click or drag to punch holes, and do it again to close them. The buttons add and
 <img src="branding/in-game/card-screen.png" alt="The screen where you punch the cards, with a heart" width="560">
 </div>
 
+**Cards also work as redstone.** Right-click a **Card Reader** with a chain, and connect a shaft to its left or right side. Every rotation brings the next card, and the signal is as strong as the number of holes in it: none for a blank card, and 15 or 16 holes for the strongest. It comes out at the front and the back. After the last card, the first one comes again.
+
 <a name="recipes"></a>
 <img src="branding/headers/recipes.gif" alt="Recipes" width="100%">
 
@@ -85,6 +88,7 @@ Click or drag to punch holes, and do it again to close them. The buttons add and
 
 - **Power Loom:** a loom, two shafts, two andesite casings and two andesite alloy.
 - **Jacquard Head:** four brass sheets, a cogwheel and three string.
+- **Card Reader:** two brass sheets, an electron tube, two shafts and an andesite casing.
 - **Punch Card Chain:** six paper and two string.
 - **Thread Spools:** a stick and any wool make two spools of that color. Eight spools around a dye give them all that color.
 
@@ -137,7 +141,10 @@ It has 16 slots. Funnels, hoppers and belts fill one of them with each color, so
 Yes. Weave one cloth for each piece, and hang them next to each other. There are no borders, so you won't see where one ends and the next begins.
 
 **How much stress does it use?**<br>
-4 SU for every RPM, so 64 SU at 16 RPM.
+A Power Loom uses 4 SU for every RPM, so 64 SU at 16 RPM. A Card Reader uses half of that.
+
+**Can a Card Reader play more than 16 cards?**<br>
+Yes, with more chains. Put a hopper full of them on top, and an empty one below. Hoppers, funnels and belts only take a chain out after all of its cards were read, and then the next one goes in. Redstone dust also powers the block it lies on, and that switches off a hopper next to it, so put the dust on glass.
 
 **Can I give more looms the same colors?**<br>
 Yes, with Create's Clipboard. Right-click a loom to copy the colors of its warp and shuttle, and left-click another loom to paste them.

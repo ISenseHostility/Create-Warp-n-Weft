@@ -2,6 +2,14 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 0.5.0
+
+- The server and all players have to update together. Your looms, cards and cloths stay as they are.
+- Added the Card Reader, which turns punch cards into redstone. Put a Punch Card Chain in it and turn its shaft: every rotation brings the next card, and the signal is as strong as the number of holes in it. After the last card it starts again.
+- The signal comes out at the front and the back, and the red bar on top shows how strong it is. Goggles show it too, together with the card it is at.
+- Hoppers, funnels and belts can bring cards to the Card Reader. They only take a chain out after all of its cards were read, so you can play one chain after another.
+- Added a Ponder scene for the Card Reader. Hold W over it in your inventory.
+
 ## 0.4.0
 
 - Added Ponder scenes. Hold W over a Power Loom, a Jacquard Head, a Punch Card Chain, a Thread Spool or a Woven Cloth in your inventory, and watch how weaving works.

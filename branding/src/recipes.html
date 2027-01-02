@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="lib/base.css">
 <script src="lib/pixel.js"></script>
 <style>
-  #art { width: 1600px; height: 960px; }
+  #art { width: 1600px; height: 1432px; }
   .name { position: absolute; }
   .wordmark { font-size: 64px; --o: 5px; }
 </style>
@@ -16,13 +16,15 @@
   <div class="layer">
     <div class="name" style="left:64px; top:26px"><div class="wordmark"><span class="back">Power Loom</span><span class="front"><i class="cream">Power Loom</i></span></div></div>
     <div class="name" style="left:864px; top:26px"><div class="wordmark"><span class="back">Jacquard Head</span><span class="front"><i class="cream">Jacquard Head</i></span></div></div>
-    <div class="name" style="left:64px; top:500px"><div class="wordmark"><span class="back">Punch Card Chain</span><span class="front"><i class="cream">Punch Card Chain</i></span></div></div>
-    <div class="name" style="left:864px; top:500px"><div class="wordmark"><span class="back">Thread Spools</span><span class="front"><i class="cream">Thread Spools</i></span></div></div>
+    <div class="name" style="left:64px; top:500px"><div class="wordmark"><span class="back">Card Reader</span><span class="front"><i class="cream">Card Reader</i></span></div></div>
+    <div class="name" style="left:864px; top:500px"><div class="wordmark"><span class="back">Punch Card Chain</span><span class="front"><i class="cream">Punch Card Chain</i></span></div></div>
+    <div class="name" style="left:64px; top:972px"><div class="wordmark"><span class="back">Thread Spools</span><span class="front"><i class="cream">Thread Spools</i></span></div></div>
+    <div class="name" style="left:864px; top:972px"><div class="wordmark"><span class="back">Dyeing Spools</span><span class="front"><i class="cream">Dyeing Spools</i></span></div></div>
   </div>
 </div>
 <script>
   const { C, P, S, px, rect, vGradient, glow, draw, loom, card, frame, hop, loop, sway, winding, clock, show } = PX;
-  const W = 200, H = 120, SCALE = 8;
+  const W = 200, H = 179, SCALE = 8;
 
   show(W, H, SCALE, (c) => {
     vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
@@ -30,7 +32,7 @@
     for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
     // Stitches between the recipes.
     for (let y = 7; y < H - 6; y++) if (y % 4 < 2) { px(c, 99, y, C.r2); px(c, 100, y, C.r1); }
-    for (let x = 7; x < W - 6; x++) if (x % 4 < 2) { px(c, x, 59, C.r2); px(c, x, 60, C.r1); }
+    for (const y of [59, 118]) for (let x = 7; x < W - 6; x++) if (x % 4 < 2) { px(c, x, y, C.r2); px(c, x, y + 1, C.r1); }
 
     const slot = (x, y, s) => {
       rect(c, x, y, s, s, C.w1);
@@ -51,12 +53,15 @@
       result(x0 + 71, y0 + 21);
       if (count > 1) draw(c, PX.mask(count === 2 ? ['###', '..#', '###', '#..', '###'] : ['###', '#.#', '###', '#.#', '###'], { fill: C.white, light: C.white, dark: C.creamDim, outline: C.ink }), x0 + 79, y0 + 28);
     };
-    const L = 'vanillaLoom', H_ = 'shaft', K = 'andesiteCasing', A = 'andesiteAlloy', B = 'brassSheet', G = 'cogwheel', T = 'string', R = 'paper';
+    const L = 'vanillaLoom', H_ = 'shaft', K = 'andesiteCasing', A = 'andesiteAlloy', B = 'brassSheet', G = 'cogwheel', T = 'string', R = 'paper', E = 'electronTube', P_ = 'smallSpool:cream';
     const small = (paint) => (cx, cy) => paint(Math.round(cx), Math.round(cy));
     recipe(7, 13, [[null, L, null], [H_, K, H_], [A, K, A]], 1, small((x, y) => miniLoom(x - 12, y - 11)));
     recipe(107, 13, [[B, G, B], [T, T, T], [B, null, B]], 1, small((x, y) => miniHead(x - 12, y - 11)));
-    recipe(7, 72, [[R, R, R], [T, null, T], [R, R, R]], 1, small((x, y) => { const s = S.cards(Math.floor(loop(2) * 12)); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
-    recipe(107, 72, [[null, null, null], ['stick', 'wool:red', null], [null, null, null]], 2, small((x, y) => { const s = S.spool('red', winding()); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
+    recipe(7, 72, [[B, E, B], [H_, K, H_], [null, null, null]], 1, small((x, y) => miniReader(x - 12, y - 11)));
+    recipe(107, 72, [[R, R, R], [T, null, T], [R, R, R]], 1, small((x, y) => { const s = S.cards(Math.floor(loop(2) * 12)); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
+    recipe(7, 131, [[null, null, null], ['stick', 'wool:red', null], [null, null, null]], 2, small((x, y) => { const s = S.spool('red', winding()); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
+
+    recipe(107, 131, [[P_, P_, P_], [P_, 'dye:red', P_], [P_, P_, P_]], 8, small((x, y) => { const s = S.spool('red', winding()); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); }));
 
     function box(x, y, w, h, fill, light, dark) {
       rect(c, x - 1, y - 1, w + 2, h + 2, C.ink); rect(c, x, y, w, h, fill);
@@ -82,6 +87,19 @@
       for (let k = 0; k < 4; k++) { card(c, x + 3, y + 4 + k * 4, 7, 2, 4, (q) => P.heart[2 + (k + read) % 4 * 2][q * 2 + 1], true); if (k < 3) [x + 6, x + 17].forEach((X) => px(c, X, y + 7 + k * 4, C.r2)); }
       box(x + 1, y + 1, 2, 18, C.wood, C.woodLight, C.woodDark); box(x + 21, y + 1, 2, 18, C.wood, C.woodLight, C.woodDark);
       box(x, y, 24, 2, C.brass, C.brassLight, C.brassDark); box(x, y + 19, 24, 2, C.a3, C.a5, C.a1);
+    }
+
+    /** The Card Reader, with the bar that shows how many holes the card at the top has. */
+    function miniReader(x, y) {
+      const read = Math.floor(loop() * 12);
+      const holes = (k) => (q) => P.heart[2 + (k + read) % 4 * 2][q * 2 + 1];
+      const signal = [0, 1, 2, 3, 4, 5, 6].filter(holes(0)).length;
+      box(x, y, 24, 3, C.w0, C.brass, C.brassDark);
+      rect(c, x + 2, y + 1, 20, 1, C.r0); rect(c, x + 2, y + 1, Math.round(20 * signal / 7), 1, C.r4);
+      rect(c, x + 3, y + 5, 18, 13, C.w0);
+      for (let k = 0; k < 3; k++) card(c, x + 3, y + 6 + k * 4, 7, 2, 4, holes(k), true);
+      box(x + 1, y + 4, 2, 14, C.wood, C.woodLight, C.woodDark); box(x + 21, y + 4, 2, 14, C.wood, C.woodLight, C.woodDark);
+      box(x, y + 18, 24, 3, C.a3, C.a5, C.a1);
     }
 
     frame(c, W, H, 3, C.ink, null);

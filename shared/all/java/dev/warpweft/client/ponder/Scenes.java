@@ -10,6 +10,7 @@ import dev.warpweft.cloth.WovenClothBlockEntity;
 import dev.warpweft.loom.JacquardHeadBlockEntity;
 import dev.warpweft.loom.LoomStorage;
 import dev.warpweft.loom.PowerLoomBlockEntity;
+import dev.warpweft.reader.CardReaderBlockEntity;
 import dev.warpweft.version.ItemData;
 import dev.warpweft.weave.CardChain;
 import dev.warpweft.weave.Weave;
@@ -34,6 +35,7 @@ public final class Scenes {
 	/** In the order in which you see them, if an item has more than one. */
 	public static final List<Scene> ALL = List.of(new Scene("power_loom", Scenes::powerLoom, withSpools("power_loom")),
 		new Scene("jacquard_head", Scenes::jacquardHead, List.of("jacquard_head", "card_chain", "power_loom")),
+		new Scene("card_reader", Scenes::cardReader, List.of("card_reader", "card_chain")),
 		new Scene("woven_cloth", Scenes::wovenCloth, List.of("woven_cloth")));
 
 	/** A heart, with the bottom row first. */
@@ -52,6 +54,9 @@ public final class Scenes {
 	private static final float SPEED = 64;
 	/** One rotation for each row. */
 	private static final int CLOTH_TICKS = Weave.SIZE * 60 * 20 / (int) SPEED;
+
+	private static final float READER_SPEED = 20;
+	private static final int CARD_TICKS = 60 * 20 / (int) READER_SPEED;
 
 	private Scenes() {}
 
@@ -128,6 +133,52 @@ public final class Scenes {
 		stage.say(LOOM_FRONT, 110);
 		stage.say(HEAD_TOP, 90);
 		stage.idle(CLOTH_TICKS - 200 + 50);
+		stage.finish();
+	}
+
+	private static void cardReader(Stage stage) {
+		// In the same place as the loom in the other scenes, with redstone and a Nixie Tube in front of it.
+		BlockPos reader = LOOM;
+		BlockPos wire = reader.north();
+		BlockPos tube = wire.west();
+		BlockPos hopper = reader.above();
+		ItemStack cards = new ItemStack(ModContent.CARD_CHAIN.get());
+		ItemData.setCards(cards, new CardChain(List.of(0, 0x001F, 0x03FF, 0x7FFF)));
+		stage.start();
+		stage.show(reader, reader, Direction.DOWN);
+		stage.idle(10);
+		stage.show(reader.east(), SHAFT_END, Direction.WEST);
+		stage.idle(15);
+		stage.say(LOOM_TOP, 90);
+
+		stage.showRightClick(LOOM_TOP, cards, 40);
+		stage.idle(10);
+		stage.change(reader, CardReaderBlockEntity.class, block -> block.reading.slot.setItem(0, cards.copy()));
+		stage.say(LOOM_TOP, 70);
+		stage.show(wire, tube, Direction.DOWN);
+		stage.idle(15);
+
+		stage.turn(reader, SHAFT_END, READER_SPEED);
+		stage.startSaying(LOOM_FRONT, 3 * CARD_TICKS + 30);
+		for (int signal : List.of(5, 10, 15)) {
+			stage.idle(CARD_TICKS);
+			stage.showSignal(wire, tube, signal);
+		}
+		stage.idle(30);
+		stage.startSaying(LOOM_FRONT, 2 * CARD_TICKS);
+		stage.idle(CARD_TICKS - 30);
+		stage.showSignal(wire, tube, 0);
+		stage.idle(CARD_TICKS);
+		stage.showSignal(wire, tube, 5);
+		stage.idle(30);
+
+		stage.show(hopper, hopper, Direction.DOWN);
+		stage.startSaying(HEAD_TOP, 2 * CARD_TICKS);
+		stage.idle(CARD_TICKS - 30);
+		stage.showSignal(wire, tube, 10);
+		stage.idle(CARD_TICKS);
+		stage.showSignal(wire, tube, 15);
+		stage.idle(40);
 		stage.finish();
 	}
 

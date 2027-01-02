@@ -80,8 +80,9 @@ public class PowerLoomBlockEntity extends VersionedKineticBlockEntity implements
 	}
 
 	@Override
-	protected void saveSettings(SaveWriter writer) {
+	protected boolean saveSettings(SaveWriter writer) {
 		loom.saveColors(writer);
+		return true;
 	}
 
 	@Override

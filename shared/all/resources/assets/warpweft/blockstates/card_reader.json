@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "warpweft:block/card_reader"
+    },
+    "facing=west": {
+      "model": "warpweft:block/card_reader",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "warpweft:block/card_reader",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "warpweft:block/card_reader",
+      "y": 270
+    }
+  }
+}

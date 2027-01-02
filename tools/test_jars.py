@@ -6,7 +6,7 @@ through its console what looms, cards and cloths do:
 
   1. With the last release, it builds a small mill and stops halfway through a cloth.
   2. With the new jar, everything in that world has to be the same. New looms weave with and without cards,
-     and a Schematicannon builds cloth and a loom.
+     a Card Reader turns cards into redstone, and a Schematicannon builds cloth and a loom.
   3. After a restart, a half-finished cloth goes on.
 
 The servers and their logs are in build/test_jars. Needs Java 17, 21 and 25, and only what comes with Python.
@@ -600,6 +600,60 @@ def weaving_all_colors(server):
                  "cloth in all colors")
 
 
+def card_reader(server, x, chain, speed):
+    """A Card Reader with a hopper full of cards above it, one for the cards that it read below it, and redstone in front."""
+    combination = server.combination
+    cards = combination.inventory(*[combination.item("warpweft:card_chain", 1, cards=str(cards)) for cards in chain])
+    # Redstone also powers a normal block below it, and that would switch off the hopper next to it.
+    server.set_block(f"{x} -58 15", "minecraft:glass")
+    server.set_block(f"{x} -57 15", "minecraft:redstone_wire")
+    server.set_block(f"{x} -58 14", "minecraft:hopper[facing=down]")
+    server.set_block(f"{x} -57 14", "warpweft:card_reader[facing=south]")
+    server.set_block(f"{x} -56 14", f"minecraft:hopper[facing=down]{{{cards}}}")
+    server.set_block(f"{x - 1} -57 14", f"create:creative_motor[facing=east]{{ScrollValue:{speed}}}")
+
+
+def has_signal(server, x, strength):
+    """Whether the redstone in front of the reader is this strong."""
+    return server.run(f"execute if block {x} -57 15 minecraft:redstone_wire[power={strength}]",
+                      r"Test (passed|failed)")[1] == "passed"
+
+
+def reading(server):
+    """Two chains, one after the other. The second one stays in the reader."""
+    first, second = [0x0001, 0x00FF], [0x0F00, 0xFFFF, 0]
+    x = 24
+    card_reader(server, x, [first, second], 8)
+    for strength in (1, 8, 4, 15, 0):
+        server.wait_until(lambda: has_signal(server, x, strength), f"the Card Reader gives a signal of {strength}")
+    below = server.wait_until(lambda: server.get_block(f"{x} -58 14").get("Items"), "the cards are in the hopper below")
+    check_equals(server.combination.read_item(below[0]), ("warpweft:card_chain", 1, {"cards": first}), "cards that were read")
+
+
+READER = 28
+
+
+def start_reading(server):
+    """Stops a reader at its second card. Returns what has to be the same after the restart."""
+    card_reader(server, READER, [[0x0007, 0x07FF, 0x0001]], 8)
+    server.wait_until(lambda: has_signal(server, READER, 11), "the Card Reader is at its second card")
+    server.set_block(f"{READER - 1} -57 14", "minecraft:stone")
+    return reader_state(server)
+
+
+def reader_state(server):
+    data = server.get_block(f"{READER} -57 14")
+    place = data["Place"]
+    check(has_signal(server, READER, 11), "The redstone doesn't have the signal of the second card")
+    return server.combination.read_item(data["Cards"]), place["card"], round(place["progress"], 4), data["Signal"]
+
+
+def finish_reading(server, before):
+    check_equals(reader_state(server), before, "Card Reader after the restart")
+    server.set_block(f"{READER - 1} -57 14", "create:creative_motor[facing=east]{ScrollValue:8}")
+    server.wait_until(lambda: has_signal(server, READER, 1), "the Card Reader goes on with its third card")
+
+
 def schematicannon(server):
     """A cannon builds a cloth and a loom. It has to use the cloth with the right picture, and not the first one."""
     combination = server.combination
@@ -712,8 +766,11 @@ def test(combination, last_release):
         weaving_all_colors(server)
         schematicannon(server)
         half = start_half_a_cloth(server)
+        reading(server)
+        card = start_reading(server)
     with Server(combination, "3-restarted") as server:
         finish_half_a_cloth(server, half)
+        finish_reading(server, card)
         check_old_world(server, world)
     print(f"[{combination.name}] ok, with {jar.name}, in {time.time() - start:.0f} s", flush=True)
 

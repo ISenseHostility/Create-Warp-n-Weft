@@ -1,6 +1,7 @@
 {
   "values": [
     "warpweft:power_loom",
-    "warpweft:jacquard_head"
+    "warpweft:jacquard_head",
+    "warpweft:card_reader"
   ]
 }

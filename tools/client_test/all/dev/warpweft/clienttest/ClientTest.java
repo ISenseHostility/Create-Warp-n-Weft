@@ -25,6 +25,8 @@ import dev.warpweft.loom.LoomMenu;
 import dev.warpweft.loom.LoomStorage;
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
+import dev.warpweft.reader.CardReaderBlockEntity;
+import dev.warpweft.reader.CardReading;
 import dev.warpweft.version.ItemData;
 import dev.warpweft.weave.CardChain;
 import dev.warpweft.weave.Weave;
@@ -43,6 +45,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -59,6 +62,7 @@ public final class ClientTest {
 	private static final BlockPos LOOM = new BlockPos(0, GROUND, 0);
 	private static final BlockPos IDLE_LOOM = new BlockPos(20, GROUND, 0);
 	private static final BlockPos WALL = new BlockPos(40, GROUND, 0);
+	private static final BlockPos READER = new BlockPos(60, GROUND, 0);
 	private static final long LIMIT_SECONDS = 180;
 
 	/** Different in both directions, so a mirrored or upside down picture doesn't look right. Row 0 is the bottom. */
@@ -84,6 +88,7 @@ public final class ClientTest {
 			enterWorld();
 			testLoom();
 			testCloth();
+			testReader();
 			testCardScreen();
 			testLoomScreen();
 			testClipboard();
@@ -215,6 +220,62 @@ public final class ClientTest {
 		check(onClient(() -> Minecraft.getInstance().level.getBlockEntity(WALL.offset(2, 1, 0)) instanceof WovenClothBlockEntity cloth
 			&& cloth.getWeave()
 				.equals(letter)), "the player's game knows the pattern of a cloth");
+	}
+
+	private static void testReader() {
+		CardChain cards = new CardChain(List.of(0x0000, 0x0F0F, 0xFFFF));
+		onServer(level -> {
+			level.setBlockAndUpdate(READER, ModContent.CARD_READER.get()
+				.defaultBlockState()
+				.setValue(PowerLoomBlock.HORIZONTAL_FACING, Direction.SOUTH));
+			level.setBlockAndUpdate(READER.north(), Blocks.REDSTONE_LAMP.defaultBlockState());
+			return null;
+		});
+		view(READER, 0.5, 0.2, 2.6, 180, 25);
+		picture("reader-empty");
+		hold(cards(cards));
+		onClient(() -> use(READER));
+		waitUntil("cards in the reader", () -> onServer(level -> reading(level).slot.getChain() != null));
+		command("setblock " + place(READER.west()) + " create:creative_motor[facing=east]{ScrollValue:8}");
+		for (int strength : List.of(8, 15)) {
+			waitUntil("a signal of " + strength, () -> onClient(() -> clientReading().getSignal() == strength));
+			report(true, "the player sees a signal of " + strength);
+			waitUntil("light from the lamp", () -> onServer(level -> level.getBlockState(READER.north())
+				.getValue(RedstoneLampBlock.LIT)));
+			picture("reader-goggles-" + strength);
+			check(onClient(() -> {
+				List<Component> lines = Game.goggleLines(READER);
+				return lines.size() >= 4 && lines.stream()
+					.noneMatch(line -> line.getString()
+						.contains("warpweft."));
+			}), "the goggles have a text about the signal");
+		}
+		command("setblock " + place(READER.north()) + " air");
+		// It stops halfway a card with both needles that went through and needles that didn't.
+		waitUntil("the card with 8 holes", () -> onClient(() -> clientReading().getSignal() == 8
+			&& clientReading().getProgress(0) > 0.1f));
+		command("setblock " + place(READER.west()) + " create:shaft[axis=x]");
+		view(READER, 0.5, 0.4, 2.4, 180, 25);
+		picture("reader-front");
+		view(READER, 2.8, 1.2, 2.2, 130, 38);
+		picture("reader-corner");
+		view(READER, 2.6, 0, 0.5, 90, 15);
+		picture("reader-side");
+		view(READER, 0.5, 0.6, -1.6, 0, 30);
+		picture("reader-back");
+		hold(ItemStack.EMPTY);
+		onClient(() -> use(READER));
+		waitUntil("the cards in the hand", () -> onServer(level -> ItemData.getCards(player(level).getMainHandItem())
+			.equals(cards) && reading(level).slot.getChain() == null));
+		report(true, "an empty hand takes the cards out of the reader");
+	}
+
+	private static CardReading reading(ServerLevel level) {
+		return ((CardReaderBlockEntity) level.getBlockEntity(READER)).reading;
+	}
+
+	private static CardReading clientReading() {
+		return ((CardReaderBlockEntity) Minecraft.getInstance().level.getBlockEntity(READER)).reading;
 	}
 
 	private static void testCardScreen() {
@@ -382,7 +443,8 @@ public final class ClientTest {
 		command("gamemode survival @a");
 		onServer(level -> {
 			List<ItemStack> items = new ArrayList<>(List.of(new ItemStack(ModContent.POWER_LOOM.get()),
-				new ItemStack(ModContent.JACQUARD_HEAD.get()), new ItemStack(ModContent.CARD_CHAIN.get()),
+				new ItemStack(ModContent.JACQUARD_HEAD.get()), new ItemStack(ModContent.CARD_READER.get()),
+				new ItemStack(ModContent.CARD_CHAIN.get()),
 				ItemData.cloth(Weave.PLAIN),
 				ItemData.cloth(new Weave(LETTER_F, Weave.solid(DyeColor.RED), Weave.solid(DyeColor.WHITE)))));
 			for (DyeColor color : DyeColor.values())
@@ -443,6 +505,8 @@ public final class ClientTest {
 					&& loom.loom.getRowsWoven() == Weave.SIZE && loom.loom.getPlannedCloth()
 						.rows()
 						.contains(0x7FFE);
+				case "card_reader" -> Game.ponderBlock(block) instanceof CardReaderBlockEntity reader
+					&& reader.reading.getSignal() == 15 && reader.reading.getCard() == 3;
 				// The funnel took the cloth out.
 				default -> Game.ponderBlock(block) instanceof PowerLoomBlockEntity loom && loom.loom.countThread(DyeColor.BLACK) == 0
 					&& loom.loom.getStatus() == Loom.Status.NEEDS_THREAD && loom.loom.storage.getItem(LoomStorage.OUTPUT)

@@ -23,8 +23,12 @@ public abstract class VersionedKineticBlockEntity extends KineticBlockEntity imp
 
 	protected abstract void load(SaveReader reader);
 
-	/** What a player chose. Schematics and clipboards copy this, so it can't be anything that is worth items. */
-	protected abstract void saveSettings(SaveWriter writer);
+	/**
+	 * What a player chose. Schematics and clipboards copy this, so it can't be anything that is worth items.
+	 *
+	 * @return whether this block has something to copy
+	 */
+	protected abstract boolean saveSettings(SaveWriter writer);
 
 	/**
 	 * Takes over what is on a clipboard.
@@ -55,8 +59,7 @@ public abstract class VersionedKineticBlockEntity extends KineticBlockEntity imp
 
 	@Override
 	public boolean writeToClipboard(CompoundTag tag, Direction side) {
-		saveSettings(new TagSave(tag));
-		return true;
+		return saveSettings(new TagSave(tag));
 	}
 
 	@Override

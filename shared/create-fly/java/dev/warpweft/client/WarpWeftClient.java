@@ -17,6 +17,7 @@ public class WarpWeftClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		BlockEntityRenderers.register(ModContent.POWER_LOOM_BE.get(), LoomRenderer::new);
 		BlockEntityRenderers.register(ModContent.JACQUARD_HEAD_BE.get(), HeadRenderer::new);
+		BlockEntityRenderers.register(ModContent.CARD_READER_BE.get(), ReaderRenderer::new);
 		BlockEntityRenderers.register(ModContent.WOVEN_CLOTH_BE.get(), ClothRenderer::new);
 		SpecialModelRenderers.ID_MAPPER.put(WarpWeft.id("woven_cloth"), ClothItemRenderer.Unbaked.CODEC);
 		MenuScreens.register(ModContent.LOOM_MENU.get(), LoomScreen::new);
@@ -25,6 +26,8 @@ public class WarpWeftClient implements ClientModInitializer {
 		BlockEntityBehaviour.addClient(ModContent.POWER_LOOM_BE.get(), LoomTooltip::new);
 		BlockEntityBehaviour.addClient(ModContent.POWER_LOOM_BE.get(), KineticAudioBehaviour::new);
 		BlockEntityBehaviour.addClient(ModContent.JACQUARD_HEAD_BE.get(), HeadGoggles::new);
+		BlockEntityBehaviour.addClient(ModContent.CARD_READER_BE.get(), ReaderGoggles::new);
+		BlockEntityBehaviour.addClient(ModContent.CARD_READER_BE.get(), KineticAudioBehaviour::new);
 		Setup.run();
 	}
 }

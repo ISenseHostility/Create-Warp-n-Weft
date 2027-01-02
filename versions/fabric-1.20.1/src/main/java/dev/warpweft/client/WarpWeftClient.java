@@ -13,6 +13,7 @@ public class WarpWeftClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		BlockEntityRenderers.register(ModContent.POWER_LOOM_BE.get(), LoomRenderer::new);
 		BlockEntityRenderers.register(ModContent.JACQUARD_HEAD_BE.get(), HeadRenderer::new);
+		BlockEntityRenderers.register(ModContent.CARD_READER_BE.get(), ReaderRenderer::new);
 		BlockEntityRenderers.register(ModContent.WOVEN_CLOTH_BE.get(), ClothRenderer::new);
 		BuiltinItemRendererRegistry.INSTANCE.register(ModContent.WOVEN_CLOTH.get(),
 			(stack, context, ms, buffer, light, overlay) -> ClothRenderer.renderItem(stack, ms, buffer, light, overlay));

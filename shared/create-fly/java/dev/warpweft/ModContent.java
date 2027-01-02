@@ -16,6 +16,8 @@ import dev.warpweft.loom.LoomMenu;
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
 import dev.warpweft.loom.ThreadSpoolItem;
+import dev.warpweft.reader.CardReaderBlock;
+import dev.warpweft.reader.CardReaderBlockEntity;
 import dev.warpweft.weave.CardChain;
 import dev.warpweft.weave.Weave;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -54,6 +56,12 @@ public final class ModContent {
 	public static final Supplier<BlockEntityType<JacquardHeadBlockEntity>> JACQUARD_HEAD_BE =
 		blockEntity("jacquard_head", JacquardHeadBlockEntity::new, JACQUARD_HEAD.get());
 
+	/** Turns the cards into redstone. */
+	public static final Supplier<CardReaderBlock> CARD_READER =
+		block("card_reader", CardReaderBlock::new, CardReaderBlock.readerProperties());
+	public static final Supplier<BlockEntityType<CardReaderBlockEntity>> CARD_READER_BE =
+		blockEntity("card_reader", CardReaderBlockEntity::new, CARD_READER.get());
+
 	/** What comes out of the loom. */
 	public static final Supplier<WovenClothBlock> WOVEN_CLOTH =
 		block("woven_cloth", WovenClothBlock::new, WovenClothBlock.clothProperties());
@@ -74,6 +82,7 @@ public final class ModContent {
 	static {
 		blockItem("power_loom", POWER_LOOM.get());
 		blockItem("jacquard_head", JACQUARD_HEAD.get());
+		blockItem("card_reader", CARD_READER.get());
 		blockItem("woven_cloth", WOVEN_CLOTH.get());
 		for (DyeColor color : DyeColor.values())
 			THREAD_SPOOLS.put(color,

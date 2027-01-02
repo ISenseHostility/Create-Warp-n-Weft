@@ -20,6 +20,8 @@ public final class Tooltips {
 			.asItem(),
 			ModContent.JACQUARD_HEAD.get()
 				.asItem(),
+			ModContent.CARD_READER.get()
+				.asItem(),
 			ModContent.CARD_CHAIN.get()))
 			TooltipModifier.REGISTRY.register(item, new ItemDescription.Modifier(item, Palette.STANDARD_CREATE)
 				.andThen(TooltipModifier.mapNull(KineticStats.create(item))));

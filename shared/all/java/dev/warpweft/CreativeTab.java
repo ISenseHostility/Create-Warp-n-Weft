@@ -25,6 +25,7 @@ final class CreativeTab {
 			.displayItems((parameters, tab) -> {
 				tab.accept(ModContent.POWER_LOOM.get());
 				tab.accept(ModContent.JACQUARD_HEAD.get());
+				tab.accept(ModContent.CARD_READER.get());
 				tab.accept(ModContent.CARD_CHAIN.get());
 				ModContent.THREAD_SPOOLS.values()
 					.forEach(spool -> tab.accept(spool.get()));

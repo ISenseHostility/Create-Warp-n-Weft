@@ -15,6 +15,8 @@ import dev.warpweft.loom.LoomMenu;
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
 import dev.warpweft.loom.ThreadSpoolItem;
+import dev.warpweft.reader.CardReaderBlock;
+import dev.warpweft.reader.CardReaderBlockEntity;
 import dev.warpweft.weave.CardChain;
 import dev.warpweft.weave.Weave;
 import net.minecraft.core.component.DataComponentType;
@@ -61,6 +63,12 @@ public final class ModContent {
 	public static final Supplier<BlockEntityType<JacquardHeadBlockEntity>> JACQUARD_HEAD_BE =
 		registerBlockEntity("jacquard_head", JacquardHeadBlockEntity::new, JACQUARD_HEAD);
 
+	/** Turns the cards into redstone. */
+	public static final DeferredBlock<CardReaderBlock> CARD_READER =
+		BLOCKS.register("card_reader", () -> new CardReaderBlock(CardReaderBlock.readerProperties()));
+	public static final Supplier<BlockEntityType<CardReaderBlockEntity>> CARD_READER_BE =
+		registerBlockEntity("card_reader", CardReaderBlockEntity::new, CARD_READER);
+
 	/** What comes out of the loom. */
 	public static final DeferredBlock<WovenClothBlock> WOVEN_CLOTH =
 		BLOCKS.register("woven_cloth", () -> new WovenClothBlock(WovenClothBlock.clothProperties()));
@@ -82,6 +90,7 @@ public final class ModContent {
 	static {
 		ITEMS.registerSimpleBlockItem(POWER_LOOM);
 		ITEMS.registerSimpleBlockItem(JACQUARD_HEAD);
+		ITEMS.registerSimpleBlockItem(CARD_READER);
 		for (DyeColor color : DyeColor.values())
 			THREAD_SPOOLS.put(color, ITEMS.register(color.getName() + "_thread_spool",
 				() -> new ThreadSpoolItem(color, new Item.Properties())));

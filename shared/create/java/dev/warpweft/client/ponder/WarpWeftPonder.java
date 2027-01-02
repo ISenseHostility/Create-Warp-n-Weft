@@ -3,6 +3,7 @@ package dev.warpweft.client.ponder;
 import java.util.List;
 import java.util.function.Consumer;
 
+import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import com.simibubi.create.infrastructure.ponder.AllCreatePonderTags;
 
@@ -18,6 +19,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 /** Tells Ponder about the {@link Scenes}. */
@@ -43,7 +45,9 @@ public class WarpWeftPonder implements PonderPlugin {
 
 	@Override
 	public void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
-		helper.addTagToComponent(WarpWeft.id("power_loom"), AllCreatePonderTags.KINETIC_APPLIANCES);
+		helper.addTagToComponent(WarpWeft.id("card_reader"), AllCreatePonderTags.REDSTONE);
+		for (String machine : List.of("power_loom", "card_reader"))
+			helper.addTagToComponent(WarpWeft.id(machine), AllCreatePonderTags.KINETIC_APPLIANCES);
 	}
 
 	private record PonderStage(String name, CreateSceneBuilder scene, SceneBuildingUtil util) implements Stage {
@@ -78,14 +82,13 @@ public class WarpWeftPonder implements PonderPlugin {
 		}
 
 		@Override
-		public void say(Vec3 at, int ticks) {
+		public void startSaying(Vec3 at, int ticks) {
 			scene.overlay()
 				.showText(ticks - 10)
 				.attachKeyFrame()
 				.text("")
 				.pointAt(at)
 				.placeNearTarget();
-			scene.idle(ticks);
 		}
 
 		@Override
@@ -101,6 +104,15 @@ public class WarpWeftPonder implements PonderPlugin {
 		public <T extends BlockEntity> void change(BlockPos pos, Class<T> type, Consumer<T> change) {
 			scene.world()
 				.modifyBlockEntity(pos, type, change);
+		}
+
+		@Override
+		public void showSignal(BlockPos wire, BlockPos nixieTube, int strength) {
+			scene.world()
+				.modifyBlock(wire, state -> state.setValue(BlockStateProperties.POWER, strength), false);
+			scene.world()
+				.modifyBlockEntityNBT(util.select()
+					.position(nixieTube), NixieTubeBlockEntity.class, data -> data.putInt("RedstoneStrength", strength));
 		}
 
 		@Override

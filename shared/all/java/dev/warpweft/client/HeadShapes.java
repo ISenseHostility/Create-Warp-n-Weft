@@ -49,9 +49,13 @@ public final class HeadShapes {
 			hooks.box(x - 0.1f, -1 + lift, 6.9f, x + 0.1f, 11 + lift, 7.1f);
 			hooks.box(x - 0.25f, 9 + lift, 6.7f, x + 0.25f, 9.5f + lift, 7.3f);
 		}
-		// The square roll that the cards go over. It has four sides, so one card is a quarter turn.
+		drawRoll(head.progress, corners);
+	}
+
+	/** The square roll that the cards go over. It has four sides, so one card is a quarter turn. */
+	static void drawRoll(float progress, Corners corners) {
 		new PartShapes(corners).of(Material.WOOD, 0xFFFFFF)
-			.turnedAround(LOOP_TOP, LOOP_Z, -90 * LoomShapes.beat(head.progress))
+			.turnedAround(LOOP_TOP, LOOP_Z, -90 * LoomShapes.beat(progress))
 			.box(1.5f, LOOP_TOP - 1.3f, LOOP_Z - 1.3f, 14.5f, LOOP_TOP + 1.3f, LOOP_Z + 1.3f);
 	}
 

@@ -145,4 +145,44 @@ public class RegisteredTests {
 	public void gogglesShowWhichCardIsNext(GameTestHelper helper) {
 		LoomTests.gogglesShowWhichCardIsNext(new TestRoom(helper));
 	}
+
+	@GameTest(structure = ROOM, maxTicks = 300)
+	public void holesBecomeRedstone(GameTestHelper helper) {
+		LoomTests.holesBecomeRedstone(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 300)
+	public void oneCardPerRotation(GameTestHelper helper) {
+		LoomTests.oneCardPerRotation(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void playersSwapCardsInTheReader(GameTestHelper helper) {
+		LoomTests.playersSwapCardsInTheReader(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 400)
+	public void hoppersBringOneChainAfterAnother(GameTestHelper helper) {
+		LoomTests.hoppersBringOneChainAfterAnother(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 300)
+	public void funnelsAndBeltsBringCards(GameTestHelper helper) {
+		LoomTests.funnelsAndBeltsBringCards(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 200)
+	public void remembersWhichCardItIsAt(GameTestHelper helper) {
+		LoomTests.remembersWhichCardItIsAt(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 200)
+	public void gogglesShowTheSignal(GameTestHelper helper) {
+		LoomTests.gogglesShowTheSignal(new TestRoom(helper));
+	}
+
+	@GameTest(structure = ROOM, maxTicks = 100)
+	public void readersFromSchematicsAreEmpty(GameTestHelper helper) {
+		LoomTests.readersFromSchematicsAreEmpty(new TestRoom(helper));
+	}
 }

@@ -14,7 +14,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Platform {
 
 	/** Has to change when an older game can't play on a newer server, or the other way around. */
-	private static final String VERSION = "2";
+	private static final String VERSION = "3";
 	public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(WarpWeft.id("main"), () -> VERSION,
 		VERSION::equals, VERSION::equals);
 

@@ -63,7 +63,7 @@ public final class LoomShapes {
 		return gap(progress) * ((card >> column & 1) != 0 ? 1.6f : -1);
 	}
 
-	private static float ease(float t) {
+	static float ease(float t) {
 		t = Mth.clamp(t, 0, 1);
 		return t * t * (3 - 2 * t);
 	}

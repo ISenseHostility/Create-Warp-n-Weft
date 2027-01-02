@@ -13,6 +13,8 @@ import dev.warpweft.loom.LoomMenu;
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
 import dev.warpweft.loom.ThreadSpoolItem;
+import dev.warpweft.reader.CardReaderBlock;
+import dev.warpweft.reader.CardReaderBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -58,6 +60,15 @@ public final class ModContent {
 	public static final RegistryObject<BlockEntityType<WovenClothBlockEntity>> WOVEN_CLOTH_BE =
 		registerBlockEntity("woven_cloth", WovenClothBlockEntity::new, WOVEN_CLOTH);
 
+	/**
+	 * Turns the cards into redstone. It comes after the things that older worlds already have, because Forge warns if
+	 * something new gets another number than it asked for.
+	 */
+	public static final RegistryObject<CardReaderBlock> CARD_READER =
+		BLOCKS.register("card_reader", () -> new CardReaderBlock(CardReaderBlock.readerProperties()));
+	public static final RegistryObject<BlockEntityType<CardReaderBlockEntity>> CARD_READER_BE =
+		registerBlockEntity("card_reader", CardReaderBlockEntity::new, CARD_READER);
+
 	/** The pattern. */
 	public static final RegistryObject<CardChainItem> CARD_CHAIN =
 		ITEMS.register("card_chain", () -> new CardChainItem(new Item.Properties().stacksTo(1)));
@@ -71,6 +82,7 @@ public final class ModContent {
 		for (DyeColor color : DyeColor.values())
 			THREAD_SPOOLS.put(color, ITEMS.register(color.getName() + "_thread_spool",
 				() -> new ThreadSpoolItem(color, new Item.Properties())));
+		ITEMS.register("card_reader", () -> new BlockItem(CARD_READER.get(), new Item.Properties()));
 		TABS.register("main", () -> CreativeTab.build(CreativeModeTab.builder())
 			.build());
 	}

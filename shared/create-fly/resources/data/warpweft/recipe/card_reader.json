@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BEB",
+    "SCS"
+  ],
+  "key": {
+    "B": "create:brass_sheet",
+    "E": "create:electron_tube",
+    "S": "create:shaft",
+    "C": "create:andesite_casing"
+  },
+  "result": {
+    "id": "warpweft:card_reader",
+    "count": 1
+  }
+}

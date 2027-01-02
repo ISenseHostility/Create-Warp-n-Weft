@@ -3,6 +3,7 @@ package dev.warpweft;
 import com.simibubi.create.api.stress.BlockStressValues;
 
 import dev.warpweft.loom.PowerLoomBlockEntity;
+import dev.warpweft.reader.CardReaderBlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -24,7 +25,7 @@ public class WarpWeft {
 		ModContent.register(modBus);
 		Platform.registerMessages();
 		modBus.addListener(this::commonSetup);
-		MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, LoomItems::attach);
+		MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, MachineItems::attach);
 	}
 
 	public static ResourceLocation id(String path) {
@@ -32,7 +33,9 @@ public class WarpWeft {
 	}
 
 	private void commonSetup(FMLCommonSetupEvent event) {
-		event.enqueueWork(() -> BlockStressValues.IMPACTS.register(ModContent.POWER_LOOM.get(),
-			() -> PowerLoomBlockEntity.STRESS_IMPACT));
+		event.enqueueWork(() -> {
+			BlockStressValues.IMPACTS.register(ModContent.POWER_LOOM.get(), () -> PowerLoomBlockEntity.STRESS_IMPACT);
+			BlockStressValues.IMPACTS.register(ModContent.CARD_READER.get(), () -> CardReaderBlockEntity.STRESS_IMPACT);
+		});
 	}
 }

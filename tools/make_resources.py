@@ -33,7 +33,7 @@ def write(folder, path, content):
 
 
 # ---------------------------------------------------------------------------------------------------------------- Models
-# The front of both machines is the south side (+Z).
+# The front of all machines is the south side (+Z).
 
 def box(start, end, texture, sides="north south east west up down", against=""):
     """A part of a model. The sides in "against" touch the next block, so they are hidden if it is a full one."""
@@ -99,6 +99,38 @@ HEAD_ITEM = HEAD + [
     box([2, 0.6, 14.8], [14, 14.4, 15], "card"),
 ]
 
+READER_TEXTURES = {
+    "casing": "create:block/andesite_casing",
+    "box": "create:block/brass_casing",
+    "brass": "create:block/brass_block",
+    "wood": "minecraft:block/stripped_spruce_log",
+    "planks": "minecraft:block/spruce_planks",
+    "particle": "create:block/brass_casing",
+}
+READER = [
+    box([0, 0, 1], [16, 2, 10], "casing", against="down"),
+    # Posts, and what holds the shaft
+    *[box([x, 2, 2], [x + 2, 14, 4.5], "wood") for x in (0, 14)],
+    *[box([x, 2, 4.5], [x + 2, 4, 10], "planks") for x in (0, 14)],
+    *[box([x, 5, 5], [x + 1.5, 11, 11], "casing") for x in (0.5, 14)],
+    *[box([x, 4, 7], [x + 1, 5, 9], "wood") for x in (0.75, 14.25)],
+    *[box([x, 11, 4.5], [x + 2, 14, 10], "planks") for x in (0, 14)],
+    # The box that the needles go through, and what the bar for the signal lies on
+    box([2, 11.2, 4.5], [14, 13.8, 9], "box"),
+    box([1.2, 13.8, 5.2], [14.8, 14.4, 7.8], "wood"),
+    *[box([x, 14, 5], [x + 1.2, 16, 8], "brass") for x in (0.8, 14)],
+    # What holds the loop of cards, at the top and the bottom. The same as on the head.
+    *[box([x, 11.5, 10], [x + 1.3, 13.5, 14.2], "brass") for x in (0.2, 14.5)],
+    *[box([x, 1.5, 9], [x + 0.8, 2.5, 13.4], "brass") for x in (0.6, 14.6)],
+    box([1.4, 2.1, 12.6], [14.6, 2.9, 13.4], "brass"),
+]
+READER_ITEM = READER + [
+    box([0, 6, 6], [16, 10, 10], "shaft"),
+    box([1.5, 11.2, 11.7], [14.5, 13.8, 14.3], "wood"),
+    box([2, 0.6, 14.8], [14, 14.4, 15], "card"),
+    box([2, 14.4, 5.8], [14, 15.6, 7.2], "signal"),
+]
+
 
 def scaled(scale, rotation=None, translation=None):
     pose = {"scale": [scale] * 3}
@@ -148,6 +180,9 @@ def make_models():
                LOOM_ITEM)
     block("jacquard_head", HEAD_TEXTURES, HEAD)
     block_item("jacquard_head", {**HEAD_TEXTURES, "card": "minecraft:block/birch_planks"}, HEAD_ITEM)
+    block("card_reader", READER_TEXTURES, READER)
+    block_item("card_reader", {**READER_TEXTURES, "card": "minecraft:block/birch_planks", "shaft": "create:block/axis",
+                               "signal": "minecraft:block/redstone_block"}, READER_ITEM)
     spools = [f"{color}_thread_spool" for color in COLORS]
     for name in ["card_chain", *spools]:
         flat_item(name)
@@ -161,7 +196,7 @@ def make_models():
     write(CREATE_FLY, f"{ASSETS}/models/item/woven_cloth.json", cloth_item)
 
     # Newer versions have another file for each item.
-    for name in ["power_loom", "jacquard_head", "card_chain", *spools]:
+    for name in ["power_loom", "jacquard_head", "card_reader", "card_chain", *spools]:
         write(CREATE_FLY, f"{ASSETS}/items/{name}.json", {"model": {"type": "minecraft:model",
                                                                    "model": f"{ID}:item/{name}"}})
     write(CREATE_FLY, f"{ASSETS}/items/woven_cloth.json", {"model": {
@@ -304,6 +339,9 @@ def make_recipes_and_tags():
                      "A": "create:andesite_alloy"}, f"{ID}:power_loom")
         form.shaped("jacquard_head", ["BGB", "TTT", "B B"],
                     {"B": "create:brass_sheet", "G": "create:cogwheel", "T": "minecraft:string"}, f"{ID}:jacquard_head")
+        form.shaped("card_reader", ["BEB", "SCS"],
+                    {"B": "create:brass_sheet", "E": "create:electron_tube", "S": "create:shaft",
+                     "C": "create:andesite_casing"}, f"{ID}:card_reader")
         form.shaped("card_chain", ["PPP", "S S", "PPP"], {"P": "minecraft:paper", "S": "minecraft:string"},
                     f"{ID}:card_chain")
         for color in COLORS:
@@ -312,7 +350,7 @@ def make_recipes_and_tags():
             form.shaped(f"thread_spool/{color}_dyeing", ["SSS", "SDS", "SSS"],
                         {"S": f"#{ID}:thread_spools", "D": f"minecraft:{color}_dye"}, f"{ID}:{color}_thread_spool", 8)
         form.tag(ID, "item", "thread_spools", [f"{ID}:{color}_thread_spool" for color in COLORS])
-        form.tag("minecraft", "block", "mineable/axe", [f"{ID}:power_loom", f"{ID}:jacquard_head"])
+        form.tag("minecraft", "block", "mineable/axe", [f"{ID}:power_loom", f"{ID}:jacquard_head", f"{ID}:card_reader"])
         # Create moves these with the wall they hang on.
         form.tag("create", "block", "brittle", [f"{ID}:woven_cloth"])
 
@@ -329,7 +367,7 @@ def make_loot_tables():
     }
     for folder, condition in folders.items():
         # The cloth isn't here, because it drops itself with code.
-        for name in ("power_loom", "jacquard_head"):
+        for name in ("power_loom", "jacquard_head", "card_reader"):
             write(ROOT / folder, f"blocks/{name}.json", {"type": "minecraft:block", "pools": [
                 {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{ID}:{name}"}], **condition}]})
 
@@ -380,15 +418,20 @@ def make_ponder_scenes():
     """The blocks in the scenes of Scenes.java. Their front is the north side."""
     floor = [((x, 0, z), "minecraft:snow_block" if (x + z) % 2 else "minecraft:white_concrete", {})
              for x in range(5) for z in range(5)]
-    loom = [((2, 1, 2), f"{ID}:power_loom", {"facing": "north"}),
-            ((3, 1, 2), "create:shaft", {"axis": "x", "waterlogged": "false"}),
-            ((4, 1, 2), "create:cogwheel", {"axis": "x", "waterlogged": "false"})]
+    shaft = [((3, 1, 2), "create:shaft", {"axis": "x", "waterlogged": "false"}),
+             ((4, 1, 2), "create:cogwheel", {"axis": "x", "waterlogged": "false"})]
+    loom = [((2, 1, 2), f"{ID}:power_loom", {"facing": "north"})] + shaft
     scenes = {
         "power_loom": loom + [
             ((2, 2, 2), "minecraft:hopper", {"enabled": "true", "facing": "down"}),
             ((2, 1, 1), "create:andesite_funnel", {"extracting": "true", "facing": "north", "powered": "false",
                                                    "waterlogged": "false"})],
         "jacquard_head": loom + [((2, 2, 2), f"{ID}:jacquard_head", {"facing": "north"})],
+        "card_reader": [((2, 1, 2), f"{ID}:card_reader", {"facing": "north"})] + shaft + [
+            ((2, 1, 1), "minecraft:redstone_wire", {"east": "none", "north": "none", "power": "0", "south": "side",
+                                                    "west": "side"}),
+            ((1, 1, 1), "create:nixie_tube", {"face": "floor", "facing": "west", "waterlogged": "false"}),
+            ((2, 2, 2), "minecraft:hopper", {"enabled": "true", "facing": "down"})],
         "woven_cloth": [((x, y, 3), "minecraft:spruce_planks", {}) for y in (1, 2, 3) for x in (1, 2, 3, 4)]
         + [((x, y, 2), f"{ID}:woven_cloth", {"face": "wall", "facing": "north"}) for y in (1, 2) for x in (2, 3)]
         + [((x, 1, 0), f"{ID}:woven_cloth", {"face": "floor", "facing": "south"}) for x in (1, 2, 3)],

@@ -1,7 +1,7 @@
 package dev.warpweft.loom;
 
-import dev.warpweft.ModContent;
 import dev.warpweft.Platform;
+import dev.warpweft.card.CardSwap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -41,18 +41,6 @@ public final class Interactions {
 
 	/** Cards go into the head, and an empty hand takes them out again. */
 	public static InteractionResult useHead(JacquardHeadBlockEntity head, Player player, InteractionHand hand) {
-		Level level = head.getLevel();
-		ItemStack held = player.getItemInHand(hand);
-		boolean takes = held.isEmpty() && hand == InteractionHand.MAIN_HAND && !head.getCards()
-			.isEmpty();
-		if (!takes && !held.is(ModContent.CARD_CHAIN.get()))
-			return InteractionResult.PASS;
-		if (!level.isClientSide()) {
-			ItemStack previous = head.getCards();
-			head.setCards(held.copy());
-			player.setItemInHand(hand, previous);
-			level.playSound(null, head.getBlockPos(), SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1, takes ? 1.1f : 0.8f);
-		}
-		return InteractionResult.SUCCESS;
+		return CardSwap.use(head.getLevel(), head.getBlockPos(), head.getCards(), head::setCards, player, hand);
 	}
 }

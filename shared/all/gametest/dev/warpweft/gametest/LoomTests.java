@@ -6,6 +6,7 @@ import static dev.warpweft.gametest.TestRoom.checkEquals;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +29,9 @@ import dev.warpweft.loom.LoomStorage;
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
 import dev.warpweft.loom.ThreadSpoolItem;
+import dev.warpweft.reader.CardReaderBlockEntity;
+import dev.warpweft.reader.CardReading;
+import dev.warpweft.reader.ReaderTooltip;
 import dev.warpweft.save.SaveReader;
 import dev.warpweft.version.ItemData;
 import dev.warpweft.weave.CardChain;
@@ -45,8 +49,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Run these with {@code gradlew runGameTests}. Every version runs the same tests. {@link VersionedTests} and
@@ -398,12 +404,219 @@ public final class LoomTests {
 	private static Map<String, List<Object>> headTooltip(JacquardHeadBlockEntity head) {
 		List<Component> lines = new ArrayList<>();
 		HeadTooltip.add(lines, head);
+		return texts(lines);
+	}
+
+	private static Map<String, List<Object>> texts(List<Component> lines) {
 		Map<String, List<Object>> texts = new HashMap<>();
 		for (Component line : lines)
 			for (Component part : line.getSiblings())
 				if (part.getContents() instanceof TranslatableContents text)
 					texts.put(text.getKey(), List.of(text.getArgs()));
 		return texts;
+	}
+
+	// The Card Reader
+
+	/** No holes, a few, almost all, and all of them. Redstone goes up to 15. */
+	private static final CardChain SIGNALS = new CardChain(List.of(0, 0x0070, 0x7FFE, 0xFFFF));
+	private static final List<Integer> SIGNAL_STRENGTHS = List.of(0, 3, 14, 15);
+
+	@RoomTest(maxTicks = 300)
+	public static void holesBecomeRedstone(TestRoom room) {
+		CardReading reading = buildReader(room, 64, SIGNALS);
+		BlockPos wire = LOOM.south();
+		room.setBlock(wire.below(), Blocks.STONE);
+		room.setBlock(wire, Blocks.REDSTONE_WIRE);
+		room.setBlock(LOOM.north(), Blocks.REDSTONE_LAMP);
+		room.setBlock(LOOM.above(), Blocks.HOPPER);
+		List<Integer> seen = new ArrayList<>();
+		room.helper()
+			.onEachTick(() -> {
+				int power = room.getBlock(wire)
+					.getValue(BlockStateProperties.POWER);
+				if (seen.isEmpty() || seen.get(seen.size() - 1) != power)
+					seen.add(power);
+				for (Direction side : Direction.values())
+					checkEquals(signal(room, side), side.getAxis() == Direction.Axis.Z ? reading.getSignal() : 0,
+						"signal on side " + side);
+				// The redstone in front powers the reader, and that may not go on to what brings the cards.
+				check(room.getBlock(LOOM.above())
+					.getValue(HopperBlock.ENABLED), "The signal switched off the hopper on top");
+			});
+		room.succeedWhen(() -> {
+			check(seen.size() > 2 * SIGNAL_STRENGTHS.size(), "The redstone only saw " + seen);
+			for (int i = 0; i < seen.size(); i++)
+				checkEquals(seen.get(i), SIGNAL_STRENGTHS.get(i % SIGNAL_STRENGTHS.size()), "signal " + i + " of " + seen);
+			check(room.getBlock(LOOM.north())
+				.getValue(RedstoneLampBlock.LIT), "The lamp behind it is off");
+		});
+	}
+
+	@RoomTest(maxTicks = 300)
+	public static void oneCardPerRotation(TestRoom room) {
+		CardReading reading = buildReader(room, 128, SIGNALS);
+		int[] ticks = new int[1];
+		boolean[] isLast = new boolean[1];
+		boolean[] isAround = new boolean[1];
+		room.helper()
+			.onEachTick(() -> {
+				isLast[0] |= reading.getCard() == 3;
+				isAround[0] |= isLast[0] && reading.getCard() == 0;
+				if (!isAround[0] && (reading.getCard() > 0 || reading.getProgress(0) > 0))
+					ticks[0]++;
+			});
+		room.succeedWhen(() -> {
+			check(isAround[0], "The reader is at card " + reading.getCard());
+			// 4 rotations at 128 RPM
+			check(Math.abs(ticks[0] - 37) <= 3, "4 rotations at 128 RPM took " + ticks[0] + " ticks");
+		});
+	}
+
+	@RoomTest
+	public static void playersSwapCardsInTheReader(TestRoom room) {
+		CardReading reading = buildReader(room, 0, null);
+		Player player = room.makePlayer(180, cards(new CardChain(List.of(0x1F, 0))));
+		VersionedTests.use(room.helper(), player, LOOM, Direction.SOUTH);
+		check(player.getMainHandItem()
+			.isEmpty(), "The player still has the cards");
+		room.after(3, () -> {
+			checkEquals(signal(room, Direction.SOUTH), 5, "signal of the first card, while the shaft stands still");
+			player.setItemInHand(InteractionHand.MAIN_HAND, cards(Patterns.HEART));
+			VersionedTests.use(room.helper(), player, LOOM, Direction.SOUTH);
+			checkEquals(ItemData.getCards(player.getMainHandItem()), new CardChain(List.of(0x1F, 0)), "cards that came out");
+			checkEquals(reading.slot.getChain(), Patterns.HEART, "cards in the reader");
+			player.setItemInHand(InteractionHand.MAIN_HAND, cards(new CardChain(List.of(0x1F))));
+			VersionedTests.use(room.helper(), player, LOOM, Direction.SOUTH);
+		});
+		room.after(6, () -> {
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			VersionedTests.use(room.helper(), player, LOOM, Direction.SOUTH);
+			checkEquals(ItemData.getCards(player.getMainHandItem()), new CardChain(List.of(0x1F)), "cards in the hand");
+		});
+		room.after(9, () -> {
+			checkEquals(signal(room, Direction.SOUTH), 0, "signal without cards");
+			room.succeed();
+		});
+	}
+
+	@RoomTest(maxTicks = 400)
+	public static void hoppersBringOneChainAfterAnother(TestRoom room) {
+		CardReading reading = buildReader(room, 64, null);
+		room.setBlock(LOOM.above(), Blocks.HOPPER);
+		room.setBlock(LOOM.below(), Blocks.HOPPER);
+		HopperBlockEntity from = room.blockEntity(LOOM.above(), HopperBlockEntity.class);
+		HopperBlockEntity to = room.blockEntity(LOOM.below(), HopperBlockEntity.class);
+		CardChain first = new CardChain(List.of(0x1, 0x3, 0x7));
+		CardChain second = new CardChain(List.of(0xF, 0x1F));
+		from.setItem(0, new ItemStack(Items.PAPER));
+		from.setItem(1, cards(first));
+		from.setItem(2, cards(second));
+		Set<Integer> ofFirst = new HashSet<>();
+		Set<Integer> ofSecond = new HashSet<>();
+		room.helper()
+			.onEachTick(() -> {
+				if (first.equals(reading.slot.getChain()))
+					ofFirst.add(reading.getCard());
+				if (second.equals(reading.slot.getChain()))
+					ofSecond.add(reading.getCard());
+			});
+		room.succeedWhen(() -> {
+			check(!to.getItem(1)
+				.isEmpty(), "The hopper below doesn't have both chains");
+			checkEquals(ItemData.getCards(to.getItem(0)), first, "first chain");
+			checkEquals(ItemData.getCards(to.getItem(1)), second, "second chain");
+			checkEquals(ofFirst, Set.of(0, 1, 2), "cards of the first chain that were read");
+			checkEquals(ofSecond, Set.of(0, 1), "cards of the second chain that were read");
+			check(from.getItem(0)
+				.is(Items.PAPER), "The paper is gone");
+		});
+	}
+
+	@RoomTest(maxTicks = 300)
+	public static void funnelsAndBeltsBringCards(TestRoom room) {
+		CardReading reading = buildReader(room, 0, null);
+		BlockPos above = LOOM.above();
+		Machines.placeFunnel(room, above, Direction.UP, false);
+		// A new funnel first has to look at what it is on.
+		room.after(2, () -> {
+			checkEquals(Machines.putInFunnel(room, above, new ItemStack(Items.PAPER))
+				.getCount(), 1, "paper that is left");
+			check(Machines.putInFunnel(room, above, cards(Patterns.HEART))
+				.isEmpty(), "The reader didn't take the cards from the funnel");
+			checkEquals(Machines.putInFunnel(room, above, cards(Patterns.LETTER_F))
+				.getCount(), 1, "cards that don't fit");
+			checkEquals(reading.slot.getChain(), Patterns.HEART, "cards from the funnel");
+			reading.slot.clearContent();
+			check(Machines.putInFromBelt(room, LOOM, cards(new CardChain(List.of(1, 3))), Direction.SOUTH)
+				.isEmpty(), "The reader didn't take the cards from the belt");
+			Machines.placeFunnel(room, LOOM.below(), Direction.DOWN, true);
+		});
+		boolean[] isTurning = new boolean[1];
+		// It stands still, so the cards aren't read yet.
+		room.after(40, () -> {
+			check(!reading.slot.getCards()
+				.isEmpty(), "The funnel took cards that weren't read");
+			Machines.placeMotor(room, MOTOR, Direction.EAST, 64);
+			isTurning[0] = true;
+		});
+		room.succeedWhen(() -> check(isTurning[0] && room.droppedItems(LOOM)
+			.stream()
+			.anyMatch(stack -> stack.is(ModContent.CARD_CHAIN.get())), "The funnel didn't take the cards"));
+	}
+
+	@RoomTest(maxTicks = 200)
+	public static void remembersWhichCardItIsAt(TestRoom room) {
+		CardReading reading = buildReader(room, 64, SIGNALS);
+		room.succeedWhen(() -> {
+			check(reading.getCard() == 2 && reading.getProgress(0) > 0.3f, "The reader is at card " + reading.getCard());
+			CardReading loaded = ((CardReaderBlockEntity) VersionedTests
+				.saveAndLoad(room.blockEntity(LOOM, CardReaderBlockEntity.class))).reading;
+			checkEquals(loaded.slot.getChain(), SIGNALS, "cards after loading");
+			checkEquals(loaded.getCard(), 2, "card after loading");
+			checkEquals(loaded.getProgress(0), reading.getProgress(0), "progress after loading");
+			checkEquals(loaded.getSignal(), 14, "signal after loading");
+		});
+	}
+
+	@RoomTest(maxTicks = 200)
+	public static void gogglesShowTheSignal(TestRoom room) {
+		CardReading reading = buildReader(room, 64, null);
+		check(readerTooltip(reading).containsKey("warpweft.head.no_cards"), "The goggles don't say that there are no cards");
+		reading.slot.setItem(0, cards(SIGNALS));
+		checkEquals(readerTooltip(reading).get("warpweft.head.card"), List.of(1, 4), "first card");
+		room.succeedWhen(() -> {
+			checkEquals(readerTooltip(reading).get("warpweft.head.card"), List.of(3, 4), "third card");
+			checkEquals(readerTooltip(reading).get("warpweft.reader.signal"), List.of(14), "signal of the third card");
+		});
+	}
+
+	@RoomTest
+	public static void readersFromSchematicsAreEmpty(TestRoom room) {
+		buildReader(room, 0, SIGNALS);
+		BlockPos copy = LOOM.south(2);
+		check(Machines.buildFromSchematic(room, LOOM, copy, new ItemStack(ModContent.CARD_READER.get())),
+			"The schematic wants more than a reader");
+		checkEquals(room.blockEntity(copy, CardReaderBlockEntity.class).reading.slot.getChain(), null,
+			"cards that came out of nowhere");
+		room.succeed();
+	}
+
+	/** What a block on this side of the reader gets. */
+	private static int signal(TestRoom room, Direction side) {
+		// The game asks for the way from that block to the reader.
+		return room.getBlock(LOOM)
+			.getSignal(room.helper()
+				.getLevel(),
+				room.helper()
+					.absolutePos(LOOM),
+				side.getOpposite());
+	}
+
+	private static Map<String, List<Object>> readerTooltip(CardReading reading) {
+		List<Component> lines = new ArrayList<>();
+		ReaderTooltip.add(lines, reading);
+		return texts(lines);
 	}
 
 	// Schematics and clipboards
@@ -497,17 +710,21 @@ public final class LoomTests {
 		load(build(room, 0, Patterns.HEART), DyeColor.BLUE, 70);
 		room.breakBlock(LOOM);
 		room.breakBlock(LOOM.above());
+		BlockPos reader = LOOM.south(2);
+		room.setBlock(reader, ModContent.CARD_READER.get());
+		room.blockEntity(reader, CardReaderBlockEntity.class).reading.slot.setItem(0, cards(SIGNALS));
+		room.breakBlock(reader);
 		room.after(2, () -> {
 			int spools = 0;
-			CardChain cards = null;
+			Set<CardChain> cards = new HashSet<>();
 			for (ItemStack stack : room.droppedItems(LOOM)) {
 				if (ThreadSpoolItem.colorOf(stack) == DyeColor.BLUE)
 					spools += stack.getCount();
 				if (stack.is(ModContent.CARD_CHAIN.get()))
-					cards = ItemData.getCards(stack);
+					cards.add(ItemData.getCards(stack));
 			}
 			checkEquals(spools, 70, "dropped spools");
-			checkEquals(cards, Patterns.HEART, "dropped cards");
+			checkEquals(cards, Set.of(Patterns.HEART, SIGNALS), "dropped cards");
 			room.succeed();
 		});
 	}
@@ -528,7 +745,7 @@ public final class LoomTests {
 
 	@RoomTest
 	public static void everythingHasARecipeAndDropsItself(TestRoom room) {
-		List<String> needed = new ArrayList<>(List.of("power_loom", "jacquard_head", "card_chain"));
+		List<String> needed = new ArrayList<>(List.of("power_loom", "jacquard_head", "card_reader", "card_chain"));
 		for (DyeColor color : DyeColor.values()) {
 			needed.add("thread_spool/" + color.getName() + "_from_wool");
 			needed.add("thread_spool/" + color.getName() + "_dyeing");
@@ -537,7 +754,8 @@ public final class LoomTests {
 		for (String recipe : needed)
 			check(recipes.contains(recipe), "There is no recipe " + recipe);
 
-		for (Block block : List.of(ModContent.POWER_LOOM.get(), ModContent.JACQUARD_HEAD.get())) {
+		for (Block block : List.of(ModContent.POWER_LOOM.get(), ModContent.JACQUARD_HEAD.get(),
+			ModContent.CARD_READER.get())) {
 			List<ItemStack> drops = Block.getDrops(block.defaultBlockState(), room.helper()
 				.getLevel(),
 				room.helper()
@@ -563,6 +781,18 @@ public final class LoomTests {
 		}
 		Machines.placeMotor(room, MOTOR, Direction.EAST, rpm);
 		return room.blockEntity(LOOM, PowerLoomBlockEntity.class).loom;
+	}
+
+	/** A Card Reader in the place of the loom, with a motor next to it. */
+	private static CardReading buildReader(TestRoom room, int rpm, CardChain cards) {
+		room.setBlock(LOOM, ModContent.CARD_READER.get()
+			.defaultBlockState()
+			.setValue(PowerLoomBlock.HORIZONTAL_FACING, Direction.SOUTH));
+		CardReading reading = room.blockEntity(LOOM, CardReaderBlockEntity.class).reading;
+		if (cards != null)
+			reading.slot.setItem(0, cards(cards));
+		Machines.placeMotor(room, MOTOR, Direction.EAST, rpm);
+		return reading;
 	}
 
 	private static ItemStack cards(CardChain cards) {

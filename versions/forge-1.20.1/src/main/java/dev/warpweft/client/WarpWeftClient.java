@@ -17,6 +17,7 @@ public class WarpWeftClient {
 	public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
 		event.registerBlockEntityRenderer(ModContent.POWER_LOOM_BE.get(), LoomRenderer::new);
 		event.registerBlockEntityRenderer(ModContent.JACQUARD_HEAD_BE.get(), HeadRenderer::new);
+		event.registerBlockEntityRenderer(ModContent.CARD_READER_BE.get(), ReaderRenderer::new);
 		event.registerBlockEntityRenderer(ModContent.WOVEN_CLOTH_BE.get(), ClothRenderer::new);
 	}
 

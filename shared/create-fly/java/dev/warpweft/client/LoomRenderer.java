@@ -7,9 +7,11 @@ import com.zurrtum.create.client.catnip.render.CachedBuffers;
 import com.zurrtum.create.client.catnip.render.SuperByteBufferRenderState;
 import com.zurrtum.create.client.content.kinetics.base.KineticBlockEntityRenderer;
 import com.zurrtum.create.client.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
 
 import dev.warpweft.loom.PowerLoomBlock;
 import dev.warpweft.loom.PowerLoomBlockEntity;
+import dev.warpweft.loom.SideShaftBlock;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -47,19 +49,24 @@ public class LoomRenderer implements BlockEntityRenderer<PowerLoomBlockEntity, L
 	public void extractRenderState(PowerLoomBlockEntity block, RenderState state, float partialTicks, Vec3 camera,
 		@Nullable CrumblingOverlay crumbling) {
 		Level level = SmartBlockEntityRenderer.extractBase(block, state, crumbling);
-		BlockState blockState = block.getBlockState();
-		Axis axis = ((PowerLoomBlock) blockState.getBlock()).getRotationAxis(blockState);
-		state.shaft =
-			CachedBuffers.block(KineticBlockEntityRenderer.KINETIC_BLOCK, KineticBlockEntityRenderer.shaft(axis))
-				.cardinalLighting(level)
-				.rotateCentered(KineticBlockEntityRenderer.getAngleForBe(block, block.getBlockPos(), axis),
-					Direction.fromAxisAndDirection(axis, AxisDirection.POSITIVE))
-				.light(state.lightCoords)
-				.color(KineticBlockEntityRenderer.getTintColor(block))
-				.extractRenderState();
+		state.shaft = extractShaft(block, level, state.lightCoords);
 		state.loom = LoomShapes.View.of(block.loom, partialTicks);
-		state.facing = blockState.getValue(PowerLoomBlock.HORIZONTAL_FACING);
+		state.facing = block.getBlockState()
+			.getValue(PowerLoomBlock.HORIZONTAL_FACING);
 		state.cloth = Textures.GENERATED.cloth(state.loom.plannedCloth());
+	}
+
+	/** The shaft from left to right, for every block that has one. */
+	static SuperByteBufferRenderState extractShaft(KineticBlockEntity block, Level level, int light) {
+		BlockState blockState = block.getBlockState();
+		Axis axis = ((SideShaftBlock) blockState.getBlock()).getRotationAxis(blockState);
+		return CachedBuffers.block(KineticBlockEntityRenderer.KINETIC_BLOCK, KineticBlockEntityRenderer.shaft(axis))
+			.cardinalLighting(level)
+			.rotateCentered(KineticBlockEntityRenderer.getAngleForBe(block, block.getBlockPos(), axis),
+				Direction.fromAxisAndDirection(axis, AxisDirection.POSITIVE))
+			.light(light)
+			.color(KineticBlockEntityRenderer.getTintColor(block))
+			.extractRenderState();
 	}
 
 	@Override

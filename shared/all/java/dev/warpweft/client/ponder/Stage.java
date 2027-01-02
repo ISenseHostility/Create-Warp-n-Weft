@@ -22,12 +22,21 @@ public interface Stage {
 	void turn(BlockPos from, BlockPos to, float speed);
 
 	/** Shows the next text from the language file next to this place, and waits until it is gone. */
-	void say(Vec3 at, int ticks);
+	default void say(Vec3 at, int ticks) {
+		startSaying(at, ticks);
+		idle(ticks);
+	}
+
+	/** Shows that text while other things go on. */
+	void startSaying(Vec3 at, int ticks);
 
 	/** Shows that you have to right-click there, with this item if there is one. */
 	void showRightClick(Vec3 at, ItemStack held, int ticks);
 
 	<T extends BlockEntity> void change(BlockPos pos, Class<T> type, Consumer<T> change);
+
+	/** Gives redstone this strength, and shows it on a Nixie Tube. In here that doesn't happen by itself. */
+	void showSignal(BlockPos wire, BlockPos nixieTube, int strength);
 
 	/** A funnel that faces north drops this. */
 	void dropFromFunnel(BlockPos funnel, ItemStack stack);
